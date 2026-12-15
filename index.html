@@ -492,6 +492,22 @@ body:not([data-v]) #sub{display:flex}
 .fr2 .ar{color:var(--muted);margin:0 2px}
 .fr2 .b{font-weight:700}
 .via{font-size:11.5px;font-weight:700;line-height:1.1;text-align:right}
+/* Réglages : même fenêtre que l'appli Stats (carte centrée sur fond assombri) */
+#settings{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+#settings[hidden]{display:none}
+#settings .mcard{background:var(--surface);border-radius:18px;width:min(460px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+#settings .ph{border:0;padding:18px 12px 2px 18px}
+#settings .ph h2{font-size:26px;font-weight:800}
+#settings .x{width:32px;height:32px;min-height:32px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:20px;line-height:1;display:grid;place-items:center;padding:0}
+#settings .pb{padding:4px 18px 18px}
+#settings .pb>*{max-width:none}
+.fold{border:1px solid var(--line);border-radius:12px;margin:18px 0 6px;background:var(--surface)}
+.fold>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:800;font-size:17px;cursor:pointer}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary span{margin-left:auto;color:var(--muted);font-weight:600;font-size:15px}
+.fold>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 6px;transition:transform .2s}
+.fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
+.fold>:not(summary){margin:0 14px 12px}
 </style>
 </head>
 <body>
@@ -551,9 +567,9 @@ body:not([data-v]) #sub{display:flex}
       <div id="ts-body"></div>
     </div>
     <div class="bkbar" id="bkbar" hidden role="status"><span></span><button id="bkbar-save">Sauvegarder</button><button id="bkbar-later" class="lt">Plus tard</button></div>
-    <div class="panel" id="settings" hidden role="dialog" aria-labelledby="set-t">
+    <div class="panel" id="settings" hidden role="dialog" aria-labelledby="set-t"><div class="mcard">
       <div class="ph"><h2 id="set-t">Réglages</h2><button class="x" data-close="settings" aria-label="Fermer">×</button></div>
-      <div class="pb" id="set-body"></div>
+      <div class="pb" id="set-body"></div></div>
     </div>
     <div class="panel" id="detail" hidden role="dialog" aria-labelledby="det-t">
       <div class="ph"><h2 id="det-t"></h2><button class="x" data-close="detail" aria-label="Fermer">×</button></div>
@@ -1082,7 +1098,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "21 (15 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "22 (15 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1302,8 +1318,8 @@ function renderSettings(){
   <h3>Affichage</h3>
   ${sw("o-terr", ST.opt.terr, "Territoires dans la liste", "Groenland, Hong Kong, Polynésie…")}
   ${sw("o-routes", ST.opt.routes, "Tracés des voyages sur la carte", "")}
-  <h3>Personnes<span>${people().length}</span></h3>
-  ${people().length ? `<ul class="plist">${people().map(n => `<li><input class="pin" data-old="${esc(n)}" value="${esc(n)}" aria-label="Nom de ${esc(n)}" autocapitalize="words"><span>${countOf(n)} pays</span></li>`).join("")}</ul><p class="foot" style="margin-top:6px">Modifie un nom pour le corriger partout. Efface-le pour retirer la personne.</p>` : `<p class="empty">Personne pour l'instant : ajoute des compagnons dans un séjour ou un voyage.</p>`}
+  <details class="fold"><summary>Personnes<span>${people().length}</span></summary>
+  ${people().length ? `<ul class="plist">${people().map(n => `<li><input class="pin" data-old="${esc(n)}" value="${esc(n)}" aria-label="Nom de ${esc(n)}" autocapitalize="words"><span>${countOf(n)} pays</span></li>`).join("")}</ul><p class="foot" style="margin-top:6px">Modifie un nom pour le corriger partout. Efface-le pour retirer la personne.</p>` : `<p class="empty">Personne pour l'instant : ajoute des compagnons dans un séjour ou un voyage.</p>`}</details>
   <h3>Sauvegarde</h3>
   <div class="box">
     <p class="bkstate ${ST.lastBackup && daysSince(ST.lastBackup) < 14 ? "ok" : "late"}">${ST.lastBackup ? `Dernière sauvegarde : ${fdate(ST.lastBackup)}${daysSince(ST.lastBackup) ? ` (il y a ${daysSince(ST.lastBackup)} jour${daysSince(ST.lastBackup) > 1 ? "s" : ""})` : " (aujourd'hui)"}` : "Aucune sauvegarde pour l'instant."}</p>
@@ -1333,6 +1349,7 @@ function renamePerson(old, nu){
 }
 function openPanel(id){ document.querySelector("main").scrollTop = 0; $("#" + id).hidden = false; $("#" + id).querySelector(".pb").scrollTop = 0; }
 $("#gear").onclick = () => { renderSettings(); openPanel("settings"); };
+$("#settings").addEventListener("click", e => { if(e.target.id === "settings") $("#settings").hidden = true; });
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("#" + b.dataset.close).hidden = true);
 let pending = null;
 function askRestore(d){
