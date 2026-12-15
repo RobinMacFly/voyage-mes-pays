@@ -426,13 +426,14 @@ h3 span{font-weight:500}
 body:not([data-v=map]) #sub{display:none}
 body:not([data-v]) #sub{display:flex}
 .bigh span{color:#fff}
-.bigh{background:var(--hero);color:#fff;border-radius:22px;padding:20px 22px 18px;display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.bigh{background:var(--hero);color:#fff;border-radius:20px;padding:14px 18px 14px;display:flex;flex-direction:column;gap:2px;margin-top:4px}
 .bigh .lb{font-size:1.02rem;opacity:.9}
-.bigh .n{font-size:clamp(54px,17vw,76px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:4px}
-.bigh .sb{font-size:1rem;opacity:.9;margin-top:6px}
-.bigh .stk{display:flex;gap:4px;height:14px;padding:3px;border-radius:99px;background:#fff;margin-top:16px}
+.bigh .n{font-size:clamp(44px,13vw,58px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:4px}
+.bigh .sb{font-size:.92rem;opacity:.9;margin-top:2px}
+.bigh .stk{display:flex;gap:3px;height:10px;margin-top:12px}
+.bigh .stk i:first-child{border-top-left-radius:99px;border-bottom-left-radius:99px}
 .stk i{display:block;height:100%;border-radius:99px;min-width:6px}
-.bigh .lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:.88rem}
+.bigh .lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:.82rem}
 .lg span{display:inline-flex;align-items:center;gap:7px}
 .lg span::before{content:"";width:14px;height:14px;border-radius:4px;border:2px solid #fff;background:var(--c,transparent);box-sizing:border-box}
 .tiles{gap:10px;margin-top:10px}
@@ -603,7 +604,8 @@ function tripInfo(t){
   for(let i = 1; i < E.length; i++){
     if(E[i].p !== E[i - 1].p) borders.push({a: E[i - 1].p, b: E[i].p, m: E[i].m || "?", k: kind(E[i].m), pv: !!E[i].prevu});
   }
-  const countries = [...new Set(done.map(e => e.p))], all = [...new Set(E.map(e => e.p))];
+  /* pays différents, vrais pays seulement (pas Hong Kong…), France comprise */
+  const countries = [...new Set(done.map(e => e.p))].filter(id => !BY[id] || BY[id].t), all = [...new Set(E.map(e => e.p))];
   const b = [1e9, 1e9, -1e9, -1e9]; E.forEach(e => { const q = proj(C(e)); b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); });
   return {borders, countries, all, land: borders.filter(x => !x.pv && x.k === "land").length, done: borders.filter(x => !x.pv).length, box: b};
 }
@@ -1080,7 +1082,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "20 (15 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "21 (15 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1177,7 +1179,7 @@ function renderStats(){
   else flagsHtml = `<div class="flags">${flagsL.map(fb).join("")}</div>`;
   $("#stats").innerHTML = `
   <div class="bigh"><span class="lb">Pays visités</span><span class="n">${V.length}</span><span class="sb">sur ${C.length} · ${pct} % du monde · ${on.length} continent${on.length > 1 ? "s" : ""} sur 6</span>
-    <div class="stk">${conts.filter(x => x.v).map(x => `<i style="flex:${x.v};background:${CCOL[x.c]}"></i>`).join("")}<i style="flex:${C.length - V.length};background:transparent"></i></div>
+    <div class="stk">${conts.filter(x => x.v).map(x => `<i style="flex:${x.v};background:${CCOL[x.c]}"></i>`).join("")}</div>
     <div class="lg">${conts.filter(x => x.v).map(x => `<span style="--c:${CCOL[x.c]}">${CONT[x.c]} ${x.v}</span>`).join("")}</div></div>
   <div class="tiles">
     <button data-tab="trips"><b>${land}</b><span>frontières franchies par la terre</span></button>
