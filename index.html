@@ -513,6 +513,7 @@ body:not([data-v]) #sub{display:flex}
 .fold>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 6px;transition:transform .2s}
 .fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
 .fold>:not(summary){margin:0 14px 12px}
+html.dim,html.dim body{background:color-mix(in srgb,var(--paper) 55%,#000)}
 </style>
 </head>
 <body>
@@ -1103,7 +1104,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "25 (15 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "26 (15 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1360,6 +1361,9 @@ function renamePerson(old, nu){
 }
 function openPanel(id){ document.querySelector("main").scrollTop = 0; $("#" + id).hidden = false; $("#" + id).querySelector(".pb").scrollTop = 0; }
 $("#gear").onclick = () => { renderSettings(); openPanel("settings"); };
+/* la fenêtre des réglages est posée directement sur la page (comme dans Stats) et assombrit aussi le haut de l'écran */
+document.body.appendChild($("#settings"));
+new MutationObserver(() => document.documentElement.classList.toggle("dim", !$("#settings").hidden)).observe($("#settings"), {attributes: true, attributeFilter: ["hidden"]});
 $("#settings").addEventListener("click", e => { if(e.target.id === "settings") $("#settings").hidden = true; });
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("#" + b.dataset.close).hidden = true);
 let pending = null;
