@@ -1098,7 +1098,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "22 (15 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "23 (15 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1353,7 +1353,13 @@ $("#settings").addEventListener("click", e => { if(e.target.id === "settings") $
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("#" + b.dataset.close).hidden = true);
 let pending = null;
 function askRestore(d){
-  pending = d; const nv = (d.v || "").split(",").filter(Boolean).length, nt = (d.trips || []).length;
+  pending = d;
+  if(d.merge){ /* fichier complémentaire : ajoute des statuts sans rien effacer */
+    const L = k => (d[k] || "").split(",").filter(id => id && BY[id] && !st(id));
+    const nv = L("v").length, np = L("p").length;
+    $("#bk-confirm").innerHTML = nv + np ? `<div class="confirm"><p>Ajouter ${nv} pays visité${nv > 1 ? "s" : ""}${np ? ` et ${np} pays prévu${np > 1 ? "s" : ""}` : ""} ? Rien d'autre n'est modifié.</p><div class="frow"><button class="btn" id="bk-yes">Ajouter</button><button class="btn alt" id="bk-no">Annuler</button></div></div>` : `<div class="confirm"><p>Tous ces pays sont déjà notés : rien à ajouter.</p></div>`;
+    if(!(nv + np)) pending = null;
+    $("#bk-confirm").scrollIntoView({block: "nearest"}); return; } const nv = (d.v || "").split(",").filter(Boolean).length, nt = (d.trips || []).length;
   $("#bk-confirm").innerHTML = `<div class="confirm"><p>Remplacer tes données actuelles par cette sauvegarde${d.date ? ` du ${fdate(d.date)}` : ""} ? Elle contient ${nv} pays visités et ${nt} voyage${nt > 1 ? "s" : ""}.</p><div class="frow"><button class="btn" id="bk-yes">Remplacer</button><button class="btn alt" id="bk-no">Annuler</button></div></div>`;
   $("#bk-confirm").scrollIntoView({block: "nearest"});
 }
@@ -1376,6 +1382,9 @@ $("#set-body").addEventListener("click", e => {
     try{ navigator.clipboard.writeText(ta.value).then(ok, ko); }catch(err){ ko(); }
   }
   if(e.target.id === "bk-file"){ saveFile().then(r => { if(r === "ok") $("#bk-msg").textContent = "Sauvegarde faite."; }); return; }
+  if(e.target.id === "bk-yes" && pending && pending.merge){
+    [["v", "v"], ["p", "p"]].forEach(([k, s]) => (pending[k] || "").split(",").forEach(id => { if(id && BY[id] && !st(id)){ if((base[id] || "") === s) delete over[id]; else over[id] = s; } }));
+    pending = null; save(); paint(); renderStats(); if(!$("#v-list").hidden) renderList(); $("#bk-confirm").innerHTML = ""; $("#bk-msg").textContent = "Pays ajoutés. Pense à enregistrer une nouvelle sauvegarde."; return; }
   if(e.target.id === "bk-yes" && pending){ applyData(pending); pending = null; markSaved(); $("#bk-confirm").innerHTML = ""; $("#bk-msg").textContent = "Données restaurées."; return; }
   if(e.target.id === "bk-no"){ pending = null; $("#bk-confirm").innerHTML = ""; return; }
   if(e.target.id === "bk-imp"){
