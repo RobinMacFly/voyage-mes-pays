@@ -1,0 +1,9 @@
+{
+  "_note": "Liste de départ, fusionnée une seule fois dans l'appli à chaque nouvelle « version » (ensuite, tout se modifie dans l'appli). Codes pays à 3 lettres (ISO). « visites » / « prevus » : statuts. « sejours » : {pays: [{an, avec}]}. « voyages » : {id, nom, an, periode, avec, etapes: [{p pays, v ville facultative, c [lon, lat] facultatif, m moyen pour y arriver : terre, avion, bateau ou ?, prevu: true si à venir}]}. Dépôt public : ce fichier reste vide de données personnelles ; les données vivent dans le téléphone (sauvegarde par fichier).",
+  "version": 2,
+  "chez_moi": "FRA",
+  "visites": [],
+  "prevus": [],
+  "sejours": {},
+  "voyages": []
+}

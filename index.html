@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mes pays du monde</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mes pays">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* VOICE: carnet de cartographe, sobre et précis.
+   IDEA: une carte d'état-major où l'on colorie les pays traversés.
+   PICTURE: la carte du monde elle-même, plein écran, zoomable.
+   COLOUR and TYPE: même charte que les applis Stats et Quiz (crème, bleu pétrole, sarcelle, corail, jaune), police système.
+   LAYOUT: compteur en haut comme une légende, carte au centre, onglets en bas. */
+:root{color-scheme:light dark}
+/* Même charte que les applis Stats et Quiz : fond crème, bleu pétrole, sarcelle, corail, jaune safran */
+:root{--paper:light-dark(#fbfaf7,#12161f);--surface:light-dark(#ffffff,#1a2030);--surface2:light-dark(#f1efea,#232a3c);
+--ink:light-dark(#161a24,#eef0f5);--muted:light-dark(#5d6372,#9aa2b4);--line:light-dark(#e3e1dc,#283042);
+--hero:light-dark(#264653,#2f5a6b);--lapis:light-dark(#264653,#8cc3cf);--turq:light-dark(#2a9d8f,#4cc0b1);--coral:light-dark(#e76f51,#e97c61);--yel:#e9c46a;
+--sea:light-dark(#e7eef0,#141b27);--land:light-dark(#ffffff,#222b3d);--border:light-dark(#c9d3d6,#384660);
+--vis:light-dark(#2a9d8f,#4cc0b1);--vis2:light-dark(#e1f2ef,#173230);--head:light-dark(#161a24,#eef0f5);--route:light-dark(#e76f51,#e97c61);--onvis:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Helvetica Neue",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--vis);outline-offset:2px}
+.app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header{padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);background:var(--paper);z-index:3}
+h1{margin:0;font-weight:800;font-size:15px;letter-spacing:0;color:var(--muted)}
+.count{display:flex;align-items:baseline;gap:8px;line-height:1.05}
+.count b{font-size:clamp(36px,10vw,48px);font-weight:800;color:var(--vis)}
+.count span{font-weight:600}
+.sub{color:var(--muted);font-size:14px;text-align:right;line-height:1.35}
+.sub strong{color:var(--ink)}
+main{position:relative;overflow:hidden;overflow:clip}
+.view{position:absolute;inset:0}
+.view[hidden]{display:none}
+/* carte */
+#map{width:100%;height:100%;display:block;touch-action:none;background:var(--sea);user-select:none;-webkit-user-select:none}
+#sphere{fill:var(--sea)}
+#grat{display:none}
+#land path{fill:var(--land);stroke:var(--border);stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#land path.v{fill:var(--vis)}
+#land path.p{fill:color-mix(in srgb,var(--vis) 30%,var(--land))}
+#land path.v,#land path.p{stroke:var(--paper)}
+#land path.sel{stroke:var(--ink);stroke-width:2.2}
+#dots circle{fill:var(--land);stroke:var(--border);stroke-width:1;vector-effect:non-scaling-stroke}
+#dots circle.v{fill:var(--vis);stroke:var(--paper);stroke-width:1.5}
+#dots circle.p{fill:color-mix(in srgb,var(--vis) 30%,var(--land));stroke:var(--vis);stroke-width:1.2}
+#dots circle{display:none}#dots circle.v,#dots circle.p,#dots circle.sel,#map.close #dots circle{display:inline}
+#dots circle.sel{stroke:var(--ink);stroke-width:2.4}
+#labels text{fill:var(--muted);stroke:var(--paper);paint-order:stroke;stroke-linejoin:round;font-weight:600;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+#labels text.v{fill:var(--ink);font-weight:800}
+#labels text.p{fill:var(--ink)}
+.tools{position:absolute;right:max(12px,env(safe-area-inset-right));top:12px;display:flex;flex-direction:column;gap:8px}
+.tools button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;box-shadow:0 2px 8px rgba(19,36,46,.12)}
+.tools svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.legend{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:12px;display:flex;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--vis)}
+.legend i.p{background:color-mix(in srgb,var(--vis) 30%,var(--land))}
+.hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font-size:13px;padding:6px 12px;border-radius:20px;white-space:nowrap;transition:opacity .4s}
+/* fiche pays */
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left));box-shadow:0 -10px 30px rgba(8,20,28,.16);transform:translateY(0);transition:transform .25s ease;z-index:4}
+.sheet[hidden]{display:block;transform:translateY(110%);visibility:hidden}
+.sh-top{display:flex;align-items:center;gap:12px}
+.flag{font-size:34px;line-height:1}
+.sh-top h2{margin:0;font-size:24px;line-height:1.1;font-weight:800;flex:1}
+.sh-top p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.x{width:44px;height:44px;border:0;background:none;font-size:26px;color:var(--muted);flex:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.seg button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font-weight:600}
+.seg button[aria-pressed=true]{border-color:var(--vis);background:var(--vis);color:var(--onvis)}
+.seg button[data-s=p][aria-pressed=true]{background:var(--vis2);color:var(--vis)}
+.seg button[data-s=""][aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+/* listes et bilan */
+.scrollv{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
+.inner{max-width:720px;margin:0 auto}
+.search{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.chips button{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:none;font-weight:600;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+h3{font-size:15px;margin:22px 0 6px;color:var(--head);font-weight:800;display:flex;justify-content:space-between}
+h3 span{color:var(--muted);font-weight:600}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{border-bottom:1px solid var(--line)}
+.rows .row{display:flex;align-items:center;gap:6px}
+.rows li.open{background:color-mix(in srgb,var(--vis) 6%,transparent);margin:0 -10px;padding:0 10px;border-radius:12px}
+.rowseg{margin:0 0 12px}
+.rowseg button{min-height:44px}
+.rows .main{flex:1;display:flex;align-items:center;gap:10px;min-height:50px;border:0;background:none;text-align:left;padding:4px 0}
+.rows .main .f{font-size:22px;width:28px;text-align:center}
+.rows .main small{color:var(--muted);font-size:13px}
+.pill{font-size:13px;font-weight:600;padding:0 6px 0 12px;min-height:34px;display:inline-flex;align-items:center;gap:2px;border-radius:20px;border:1.5px solid var(--line);background:none;color:var(--muted);white-space:nowrap}
+.pill svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pill.p{background:color-mix(in srgb,var(--vis) 18%,transparent)}
+.pill.v{background:var(--vis);border-color:var(--vis);color:var(--onvis)}
+.pill.p{border-color:var(--vis);color:var(--vis)}
+.go{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;flex:none}
+.go svg{width:20px;height:20px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.empty{color:var(--muted);padding:24px 0}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.big div{border:1px solid var(--line);border-radius:14px;padding:12px}
+.big b{display:block;white-space:nowrap;font-size:clamp(24px,6.5vw,36px);font-weight:800;line-height:1.1;color:var(--vis)}
+.big span{font-size:13px;color:var(--muted)}
+.bar{display:grid;grid-template-columns:10em minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.bar .t{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--vis);border-radius:6px}
+.bar em{font-style:normal;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags button{border:1px solid var(--line);background:none;border-radius:20px;padding:5px 11px;font-size:14px;min-height:36px}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:8px}
+.box p{margin:0 0 10px;color:var(--muted);font-size:14px}
+textarea{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);resize:vertical;min-height:70px;font-family:ui-monospace,monospace;font-size:14px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--ink);color:var(--paper);font-weight:700;margin-top:8px}
+.btn.alt{background:none;border:1.5px solid var(--line);color:var(--ink)}
+.msg{font-size:14px;color:var(--vis);min-height:1.5em;margin-top:6px}
+.pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pals button{border:1.5px solid var(--line);background:none;border-radius:12px;padding:8px;font-size:14px;font-weight:600;display:flex;flex-direction:column;gap:6px;align-items:center;min-height:44px}
+.pals button[aria-pressed=true]{border-color:var(--ink)}
+.pals span{display:flex;gap:4px;justify-content:center;align-items:center;width:100%;height:30px;border-radius:8px}
+.pals i{width:16px;height:16px;border-radius:50%;display:block}
+.switch{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600;font-size:15px;cursor:pointer;flex-wrap:wrap}
+.switch small{color:var(--muted);font-weight:400;font-size:13px;flex-basis:100%;margin:-10px 0 0 58px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .tr{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.switch .tr::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.switch input:checked+.tr{background:var(--vis)}
+.switch input:checked+.tr::after{transform:translateX(18px)}
+.switch input:focus-visible+.tr{outline:2px solid var(--vis);outline-offset:2px}
+.tsub{margin:14px 0 0;font-size:13px;font-weight:700;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.rows li.terr .nm{color:var(--muted)}
+.rows li.terr .f{opacity:.75}
+.rows .nm small{display:block;margin:0;font-size:12px}
+.foot{margin-top:28px;font-size:14px;color:var(--muted)}
+.foot a{color:var(--ink);font-weight:600}
+
+/* voyages sur la carte */
+#routes g{stroke:var(--route)}
+#routes path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#routes .prevu{opacity:.45}
+#routes .unk{opacity:.8}
+#hits path{fill:none;stroke:transparent;pointer-events:stroke;cursor:pointer}
+#map.trip-on #routes g:not(.on){opacity:.18}
+#map.trip-on #land path:not(.intrip){opacity:.55}
+#stops circle{fill:var(--paper);stroke:var(--tc,var(--route))}
+#stops circle.pv{fill:var(--land);opacity:.7}
+#stops text{fill:var(--ink);stroke:var(--paper);paint-order:stroke;stroke-linejoin:round;font-weight:700;pointer-events:none}
+.legend b.rl{display:inline-block;width:16px;height:0;border-top:2.5px solid var(--route);margin-right:6px;vertical-align:3px}
+.tsheet{max-height:46%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tchips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.tchips span{background:color-mix(in srgb,var(--vis) 12%,var(--paper));border-radius:10px;padding:6px 10px;font-size:14px}
+.tchips b{font-size:17px;color:var(--vis);margin-right:3px}
+.badge{display:inline-block;font-size:12px;font-weight:700;color:var(--route);border:1.5px solid var(--route);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:2px}
+.bord{list-style:none;margin:6px 0 0;padding:0}
+.bord li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.bord .fl2{font-size:20px;white-space:nowrap}
+.bord .md{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+.bord .md.land{color:var(--vis);font-weight:700}
+.bord li.pv{opacity:.55}
+.tsub2{font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 0}
+/* onglet voyages */
+.tcard{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:18px;padding:16px;margin-top:12px;box-shadow:0 2px 10px rgba(15,30,40,.06)}
+.tcard h4{margin:0;font-size:20px;font-weight:800;line-height:1.2}
+.tcard p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin-top:10px;font-size:22px;line-height:1.2}
+.chain i{font-style:normal;font-size:13px;color:var(--muted)}
+.chain .pv{opacity:.4}
+/* fiche pays : séjours */
+.sej{list-style:none;margin:12px 0 0;padding:0}
+.sej li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.sej b{font-size:17px;min-width:3em}
+.sej span{color:var(--muted)}
+.home{margin:12px 0 0;font-weight:700;color:var(--vis)}
+/* bilan façon carnet */
+.sec{font-size:clamp(22px,6vw,28px);font-weight:800;margin:34px 0 14px;line-height:1.15;color:var(--ink)}
+.sec:first-child{margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;color:#fff;background:#24344a}
+.card>svg,.card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.card .ov{position:absolute;left:14px;bottom:14px;right:10px;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.card .ov b{display:block;font-size:clamp(40px,12vw,58px);font-weight:800;line-height:1}
+.card .ov span{font-size:clamp(17px,4.6vw,22px);font-weight:600}
+.card .ov small{display:block;font-size:13px;opacity:.9;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.tiles div{border-radius:16px;padding:12px 10px;background:linear-gradient(160deg,color-mix(in srgb,var(--vis) 22%,var(--paper)),color-mix(in srgb,var(--vis) 6%,var(--paper)))}
+.tiles b{display:block;font-size:clamp(22px,6.5vw,30px);font-weight:800;color:var(--ink);line-height:1.1;white-space:nowrap}
+.tiles span{font-size:13px;color:var(--muted);line-height:1.25;display:block}
+.cmap{width:100%;height:auto;display:block}
+.clegend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px;margin-top:12px;font-size:17px}
+.clegend button{display:flex;align-items:center;gap:10px;color:var(--muted);border:0;background:none;padding:6px 0;text-align:left;font-size:17px;min-height:44px}
+.clegend button.on{color:var(--ink);font-weight:700}
+.clegend button small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.clegend i{width:14px;height:14px;border-radius:50%;flex:none;border:2px dashed var(--cnone2)}
+.clegend button.on i{border:0}
+.flags{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:10px 8px}
+.fgroup{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--muted)}
+.fsort{margin:0 0 4px}
+.flags button{border:0;padding:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.fl{width:36px;height:36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.18);background:var(--line)}
+.fl img{width:100%;height:100%;object-fit:cover;display:block}
+.fl span{font-size:72px;line-height:1;display:block}
+.homeflag{margin-top:12px;color:var(--muted);font-size:14px}
+.years{list-style:none;margin:0;padding:0}
+.years li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.years b{font-size:22px;font-weight:800;color:var(--vis);line-height:1.3}
+.years .yf{display:flex;flex-wrap:wrap;gap:4px;font-size:22px}
+.years small{display:block;font-size:13px;color:var(--muted);grid-column:2}
+.ppl{display:flex;flex-wrap:wrap;gap:8px}
+.ppl span{border-radius:20px;padding:8px 14px;background:color-mix(in srgb,var(--vis) 12%,var(--paper));font-weight:600;font-size:15px}
+.ppl em{font-style:normal;color:var(--muted);font-weight:400}
+
+/* réglages, formulaires, éditeur */
+.hr{display:flex;align-items:center;gap:12px}
+.gear{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;flex:none}
+.gear svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.panel{position:absolute;inset:0;background:var(--paper);z-index:7;display:flex;flex-direction:column}
+.panel[hidden]{display:none}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:12px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:22px;font-weight:800}
+.pb{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.pb>*{max-width:720px;margin-left:auto;margin-right:auto}
+#map.noroutes #routes,#map.noroutes #hits{display:none}
+.sheet{max-height:72%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sej li .del{margin-left:auto;width:36px;height:36px;border:0;background:none;font-size:22px;color:var(--muted);flex:none}
+.addsej{display:block;width:100%;min-height:44px;margin-top:10px;border:1.5px dashed var(--line);background:none;border-radius:12px;font-weight:600;color:var(--vis);font-size:15px;padding:6px 12px;text-align:left}
+.sform{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.frow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+.frow .btn{margin-top:0}
+.fld,.sform label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muted);margin-top:10px}
+.frow .fld,.sform .frow label{margin-top:0}
+.fld input,.sform input{font-size:16px;font-weight:400;color:var(--ink);padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);min-height:46px;width:100%}
+.frow label:first-child:not(.grow){width:7.5em;flex:none}
+.grow{flex:1}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pchips button{border:1px solid var(--line);background:none;border-radius:16px;padding:4px 10px;font-size:14px;min-height:34px}
+.steps{list-style:none;margin:8px 0 0;padding:0}
+.step{display:flex;align-items:center;gap:8px;padding:8px 0}
+.step .f{font-size:24px;width:30px;text-align:center}
+.step .nm{flex:1;font-weight:600}
+.step .nm small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.ib{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:none;font-size:18px;flex:none}
+.ib:disabled{opacity:.3}
+.pvb{height:34px;border-radius:17px;border:1px solid var(--line);background:none;font-size:13px;color:var(--muted);padding:0 10px;flex:none}
+.pvb.on{border-color:var(--vis);color:var(--vis);font-weight:700}
+.mrow{display:flex;align-items:center;gap:10px;padding:2px 0 2px 38px;font-size:13px;color:var(--muted)}
+.mrow>span{width:5.5em}
+.mseg{display:flex;gap:6px;flex:1}
+.mseg button{flex:1;min-height:36px;border-radius:10px;border:1.5px solid var(--line);background:none;font-size:14px;font-weight:600}
+.mseg button[aria-pressed=true]{background:var(--vis);border-color:var(--vis);color:var(--onvis)}
+.picker{margin-top:14px}
+#ed-res{display:flex;flex-direction:column}
+#ed-res button{text-align:left;border:0;border-bottom:1px solid var(--line);background:none;min-height:46px;font-size:16px}
+.btn.danger{background:none;color:#c0392b;border:1.5px solid #e6b3ad;margin-top:24px;width:100%}
+#new-trip{width:100%;margin:4px 0 4px}
+.sheet.tsheet{max-height:46%}
+.yb{border:0;background:none;padding:0;font-size:22px;line-height:1.2}
+.placebar{position:absolute;left:12px;right:12px;top:12px;z-index:5;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);border-radius:14px;padding:10px 10px 10px 14px;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.placebar[hidden]{display:none}
+.placebar span{flex:1}
+.placebar button{min-height:40px;border-radius:10px;border:0;background:var(--paper);color:var(--ink);font-weight:700;padding:0 12px}
+.pf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:6px;min-height:48px;background:var(--paper);margin-top:4px;position:relative}
+.pf:focus-within{border-color:var(--vis)}
+.chip{display:inline-flex;align-items:center;gap:2px;background:var(--vis2);border-radius:16px;padding:2px 2px 2px 10px;font-weight:600;font-size:15px}
+.chip button{width:30px;height:30px;border:0;background:none;font-size:18px;color:var(--muted)}
+.pfi{flex:1;min-width:8em;border:0;outline:0;background:none;font-size:16px;padding:8px 4px}
+.pfs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+.pfs:empty{display:none}
+.pfs button{border:1px solid var(--line);background:none;border-radius:16px;padding:6px 12px;font-size:15px;min-height:38px}
+.pfs .new{border-style:dashed;color:var(--vis);font-weight:700}
+.lk{border:0;background:none;padding:2px 0;color:var(--vis);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.avbox{padding:10px 12px 12px;margin:0 0 8px 38px;border-radius:12px;background:color-mix(in srgb,var(--vis) 8%,var(--paper))}
+.avbox p{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--muted)}
+.bord li{flex-wrap:wrap;row-gap:2px}
+.bord .bc{white-space:nowrap}
+.bord .ar{color:var(--muted)}
+.mini{position:sticky;top:-8px;z-index:3;background:var(--paper);padding:8px 0 4px;margin-top:6px}
+.mini svg{width:100%;height:230px;display:block;border-radius:14px;touch-action:none;border:1px solid var(--line)}
+.mini .msea{fill:var(--sea)}
+.mini .mland path{fill:var(--land);stroke:var(--border)}
+.mini .mland path.v{fill:var(--vis)}
+.mini .mroute path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mini .mroute .prevu{opacity:.5}
+.mpt circle{fill:var(--paper);stroke:var(--ink);cursor:grab}
+.mpt text{fill:var(--ink);font-weight:800;text-anchor:middle;pointer-events:none}
+.mtools{position:absolute;right:8px;top:16px;display:flex;flex-direction:column;gap:6px}
+.mtools .ib{background:var(--paper);width:38px;height:38px}
+.mhint{margin:6px 2px 0;font-size:13px;color:var(--muted)}
+.mrow.same{color:var(--muted);font-style:italic;padding-top:0;padding-bottom:0}
+.mrow.same span{width:auto}
+.cols{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.sw{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);box-shadow:inset 0 0 0 2px var(--paper)}
+.sw.on{border-color:var(--ink);border-width:3px}
+.swa{height:38px;border-radius:19px;border:1.5px solid var(--line);background:none;padding:0 12px;font-weight:600;color:var(--muted)}
+.swa.on{border-color:var(--ink);color:var(--ink)}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.pin{flex:1;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:8px;background:none;color:var(--ink);font-weight:600}
+.pin:focus{border-color:var(--vis);outline:0}
+.plist span{color:var(--muted);font-size:14px;white-space:nowrap}
+:root{--cnone:light-dark(#eceae5,#262d3d);--cnone2:light-dark(#dcd9d2,#323a4d)}
+.ppl button{border:0;border-radius:20px;padding:8px 14px;background:color-mix(in srgb,var(--vis) 12%,var(--paper));font-weight:600;font-size:15px;min-height:40px}
+.ppl em{font-style:normal;color:var(--muted);font-weight:400}
+button.bar{width:100%;border:0;background:none;text-align:left;color:inherit;font:inherit}
+.cmap path{cursor:pointer}
+.dhead{padding:16px;border-radius:16px;background:color-mix(in srgb,var(--cc,var(--vis)) 14%,var(--paper));margin-top:8px}
+.dhead b{font-size:40px;font-weight:800;line-height:1;color:var(--cc,var(--vis));margin-right:8px}
+.dhead span{font-weight:600}
+.dhead .t{height:10px;border-radius:5px;background:var(--line);margin-top:12px;overflow:hidden}
+.dhead .t i{display:block;height:100%;background:var(--cc,var(--vis))}
+.drows{list-style:none;margin:0;padding:0}
+.drows button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;min-height:54px;padding:6px 0;font-size:16px}
+.drows .f{font-size:24px;width:30px;text-align:center}
+.drows .nm{flex:1;font-weight:600}
+.drows .nm em{font-style:normal;font-weight:400;font-size:12px;color:var(--muted)}
+.drows small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.drows svg{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:2}
+.dmore{margin-top:18px}
+.dmore summary{font-weight:700;color:var(--head);min-height:44px;display:flex;align-items:center;cursor:pointer}
+.tiles button{display:flex;flex-direction:column;justify-content:flex-start;border:0;text-align:left;font:inherit;color:inherit;border-radius:16px;padding:12px 10px;background:linear-gradient(160deg,color-mix(in srgb,var(--vis) 22%,var(--paper)),color-mix(in srgb,var(--vis) 6%,var(--paper)))}
+.tiles button b{display:block;font-size:clamp(22px,6.5vw,30px);font-weight:800;color:var(--ink);line-height:1.1}
+.tiles button span{font-size:13px;color:var(--muted);line-height:1.25;display:block}
+.secsub{font-size:15px;font-weight:600;color:var(--muted);margin-left:10px}
+.clegend .lb{display:block;width:100%;height:5px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
+.clegend .lb i{display:block;height:100%;border:0;width:0;border-radius:3px}
+.clegend button>span{flex:1}
+.fgroup{display:flex;align-items:baseline;gap:6px}
+.fgroup span{font-weight:400}
+.fgroup em{margin-left:auto;font-style:normal;font-weight:400}
+#homept .hp circle{fill:var(--ink);stroke:var(--paper);stroke-width:2.5}
+#homept .hp path{fill:none;stroke:var(--paper);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#homept .hp text{fill:var(--ink);stroke:var(--paper);stroke-width:3;paint-order:stroke;font-size:12px;font-weight:800;text-anchor:middle;pointer-events:none}
+#homept{pointer-events:none}
+.mhome circle{fill:var(--ink);stroke:var(--paper)}
+.mhome path{fill:none;stroke:var(--paper);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hico{display:grid;place-items:center}
+.hico svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.step.home .nm{font-weight:700}
+.homes{margin:2px 0 4px}
+.homes .switch{min-height:42px}
+.bkbar{position:absolute;left:12px;right:12px;bottom:12px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--ink);color:var(--paper);border-radius:14px;padding:10px 10px 10px 14px;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.bkbar[hidden]{display:none}
+.bkbar span{flex:1 1 100%}
+.bkbar #bkbar-save{margin-left:auto}
+.bkbar button{min-height:40px;border-radius:10px;border:0;background:var(--vis);color:var(--onvis);font-weight:700;padding:0 12px}
+.bkbar button.lt{background:none;color:var(--paper);opacity:.8}
+.bkstate{font-weight:700;color:var(--ink)!important}
+.bkstate.late{color:var(--head)!important}
+.btn.wide{width:100%}
+.hint2{font-size:13px!important;margin:6px 0 12px!important}
+.filebtn{display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.confirm{margin-top:12px;padding:12px;border-radius:12px;border:1.5px solid var(--head);background:var(--vis2)}
+.confirm p{color:var(--ink)!important;margin:0 0 4px!important}
+/* onglets */
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--paper);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
+nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-selected=true]{color:var(--vis)}
+@media(prefers-reduced-motion:reduce){.sheet,.hint{transition:none}}
+@media(min-width:700px){.sheet{left:auto;right:16px;bottom:16px;width:380px;border-radius:18px;border:1px solid var(--line)}}
+
+/* ===== Charte commune Stats / Quiz (15 déc. 2026) : ces règles priment sur les anciennes ===== */
+body{background:var(--paper)}
+header.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) max(20px,env(safe-area-inset-right)) 12px max(20px,env(safe-area-inset-left));background:var(--paper);border-bottom:0}
+header.top .hero{display:flex;flex-direction:column;gap:6px;min-width:0}
+header.top h1{margin:0;font-size:clamp(28px,7.5vw,34px);line-height:1.08;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.sub-h{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.9rem;margin:0;white-space:nowrap}
+.sub-h i{width:10px;height:10px;border-radius:50%;background:var(--yel);flex:none}
+.sub-h b{color:var(--ink)}
+.menu-btn{flex:none;border:1px solid var(--line);background:var(--surface);min-height:44px;padding:0 18px;border-radius:999px;font-size:1rem;font-weight:500;color:var(--ink)}
+nav{background:var(--surface);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right))}
+nav button{min-height:52px;color:var(--muted);font-size:11.5px;font-weight:500;letter-spacing:-.01em;gap:2px}
+nav svg{width:25px;height:25px;stroke-width:1.8}
+nav button[aria-selected=true]{color:var(--lapis);font-weight:700}
+#map{background:var(--sea)}
+#land path{stroke-width:.6}
+#land path.v,#land path.p{stroke:var(--surface)}
+#labels text{fill:var(--muted);stroke:var(--land)}
+#labels text.v,#labels text.p{fill:var(--ink)}
+#homept .hp circle{fill:var(--hero);stroke:var(--surface)}
+#homept .hp path{stroke:#fff}
+.tools button{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px rgba(8,12,22,.08)}
+.legend{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.82rem}
+.hint{background:var(--hero);color:#fff}
+.placebar,.bkbar{background:var(--hero);color:#fff}
+.placebar button{background:#fff;color:var(--hero)}
+.bkbar button{background:var(--coral);color:#fff}
+.bkbar button.lt{background:none;color:#fff}
+.sheet{background:var(--paper);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(8,12,22,.14)}
+.sh-top h2{font-size:1.3rem;font-weight:800;letter-spacing:-.02em}
+.x{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:0;font-size:1.2rem;color:var(--ink);display:grid;place-items:center}
+.seg button{border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--turq);border-color:var(--turq);color:#fff}
+.seg button[data-s=p][aria-pressed=true]{background:var(--vis2);border-color:var(--turq);color:var(--turq)}
+.seg button[data-s=""][aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.mseg button{border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.mseg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.scrollv{padding:4px max(20px,env(safe-area-inset-right)) 32px max(20px,env(safe-area-inset-left))}
+.inner{max-width:640px}
+.search{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.chips{gap:8px}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 13px;min-height:34px;font-size:.88rem;font-weight:500}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+h3{color:var(--ink);font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+h3 span{font-weight:500}
+.tsub,.tsub2,.fgroup{color:var(--muted)}
+.pill{background:var(--surface);border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.pill.v{background:var(--turq);border-color:var(--turq);color:#fff}
+.pill.p{background:var(--vis2);border-color:var(--turq);color:var(--turq)}
+.rows li.open{background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:4px -10px;padding:0 10px}
+.addsej{border:1px dashed var(--line);border-radius:14px;color:var(--lapis);background:var(--surface)}
+.sform,.avbox,.confirm{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.btn{border-radius:999px;background:var(--coral);color:#fff;font-weight:700;min-height:44px;padding:0 20px}
+.btn.alt{background:var(--surface);border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn.danger{background:none;border:1px solid var(--line);color:#d4573a}
+.sec{font-size:1.25rem;font-weight:800;letter-spacing:-.01em;margin:26px 0 10px;color:var(--ink)}
+.sec:first-child{margin-top:8px}
+.secsub{font-weight:500}
+body:not([data-v=map]) #sub{display:none}
+body:not([data-v]) #sub{display:flex}
+.bigh span{color:#fff}
+.bigh{background:var(--hero);color:#fff;border-radius:22px;padding:20px 22px 18px;display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.bigh .lb{font-size:1.02rem;opacity:.9}
+.bigh .n{font-size:clamp(54px,17vw,76px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:4px}
+.bigh .sb{font-size:1rem;opacity:.9;margin-top:6px}
+.bigh .stk{display:flex;gap:4px;height:14px;padding:3px;border-radius:99px;background:#fff;margin-top:16px}
+.stk i{display:block;height:100%;border-radius:99px;min-width:6px}
+.bigh .lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:.88rem}
+.lg span{display:inline-flex;align-items:center;gap:7px}
+.lg span::before{content:"";width:14px;height:14px;border-radius:4px;border:2px solid #fff;background:var(--c,transparent);box-sizing:border-box}
+.tiles{gap:10px;margin-top:10px}
+.tiles button{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 14px 16px}
+.tiles button b{font-size:1.5rem;color:var(--ink);line-height:1.15;letter-spacing:-.01em}
+.tiles button span{font-size:.84rem;margin-top:4px}
+.scard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.scard .fgroup:first-child{margin-top:0}
+.cmap{border-radius:12px}
+.clegend button i{border-color:var(--cnone2)}
+.ppl button{background:var(--surface);border:1px solid var(--line);border-radius:999px}
+.tcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:none;padding:14px 16px}
+.tcard h4{font-size:1.1rem;font-weight:800;letter-spacing:-.01em}
+.tchips span{background:var(--surface2);border-radius:999px;padding:4px 12px;font-size:.84rem}
+.tchips b{color:var(--ink);font-size:.95rem}
+.badge{color:var(--coral);border-color:var(--coral);border-radius:999px;padding:0 8px}
+.panel{background:var(--paper)}
+.ph{border-bottom:1px solid var(--line);padding-top:14px}
+.ph h2{font-size:1.3rem;font-weight:800;letter-spacing:-.02em}
+.pb{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.switch input:checked+.tr{background:var(--turq)}
+.plist .pin,.fld input,.sform input,textarea{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.pf{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.pf:focus-within{border-color:var(--lapis)}
+.chip{background:var(--vis2);color:var(--ink)}
+.pfs button{background:var(--surface)}
+.pfs .new{color:var(--lapis)}
+.lk{color:var(--lapis)}
+.mini{background:var(--paper)}
+.mini svg{border-radius:14px;border:1px solid var(--line)}
+.mpt circle{stroke:var(--hero)}
+.mhome circle{fill:var(--hero)}
+.mtools .ib{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.ib{border:1px solid var(--line);background:var(--surface);border-radius:12px}
+.pvb{background:var(--surface);border-radius:999px}
+.pvb.on{border-color:var(--coral);color:var(--coral)}
+.dhead{background:var(--hero);color:#fff;border-radius:22px;padding:18px 20px}
+.dhead b{color:#fff;font-size:48px}
+.dhead span{opacity:.9}
+.dhead .t{background:#fff;height:14px;padding:3px;border-radius:99px}
+.dhead .t i{background:var(--cc,var(--turq));border-radius:99px}
+.drows button{border-bottom:1px solid var(--line)}
+.dmore summary{color:var(--ink)}
+.foot{color:var(--muted)}
+.foot a{color:var(--lapis)}
+.msg{color:var(--turq)}
+.bkstate.late{color:var(--coral)!important}
+.home{color:var(--turq)}
+.frl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.frl li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.frl li.pv{opacity:.55;border-style:dashed}
+.frl .num{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+.fr2{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:15px}
+.fr2 .fl{font-size:1.1em;line-height:1;width:auto;height:auto;border-radius:0;background:none;box-shadow:none;overflow:visible;display:inline}
+.fr2 .ar{color:var(--muted);margin:0 2px}
+.fr2 .b{font-weight:700}
+.via{font-size:11.5px;font-weight:700;line-height:1.1;text-align:right}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="hero"><h1 id="h-title">Carte</h1><p class="sub-h" id="sub"></p></div>
+    <button class="menu-btn" id="gear">Réglages</button>
+  </header>
+  <main>
+    <section class="view" id="v-map" aria-label="Carte">
+      <svg id="map" role="img" aria-label="Carte du monde des pays visités"></svg>
+      <div class="tools">
+        <button id="z-in" aria-label="Zoomer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="z-out" aria-label="Dézoomer"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="z-fit" aria-label="Voir tout le monde / mes pays"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>
+      </div>
+      <div class="legend"><span><i></i>Visité</span><span><i class="p"></i>Prévu</span><span><b class="rl"></b>Voyage</span></div>
+      <div class="placebar" id="placebar" hidden><span></span><button>Annuler</button></div>
+      <div class="hint" id="hint">Touche un pays pour le cocher</div>
+    </section>
+    <section class="view scrollv" id="v-list" hidden aria-label="Liste des pays">
+      <div class="inner">
+        <input class="search" id="q" type="search" placeholder="Chercher un pays" autocomplete="off">
+        <div class="chips" id="chips">
+          <button data-f="all" aria-pressed="true">Tous</button>
+          <button data-f="v" aria-pressed="false">Visités</button>
+          <button data-f="p" aria-pressed="false">Prévus</button>
+          <button data-f="n" aria-pressed="false">Pas encore</button>
+        </div>
+        <div id="list"></div>
+      </div>
+    </section>
+    <section class="view scrollv" id="v-trips" hidden aria-label="Mes grands voyages">
+      <div class="inner" id="trips"></div>
+    </section>
+    <section class="view scrollv" id="v-stats" hidden aria-label="Bilan">
+      <div class="inner" id="stats"></div>
+    </section>
+    <div class="sheet" id="sheet" hidden role="dialog" aria-labelledby="sh-name">
+      <div class="sh-top">
+        <div class="flag" id="sh-flag"></div>
+        <div style="flex:1"><h2 id="sh-name"></h2><p id="sh-info"></p></div>
+        <button class="x" id="sh-x" aria-label="Fermer">×</button>
+      </div>
+      <div id="sh-sej"></div>
+      <div class="seg" id="sh-seg">
+        <button data-s="v" aria-pressed="false">Visité</button>
+        <button data-s="p" aria-pressed="false">Prévu</button>
+        <button data-s="" aria-pressed="false">Pas encore</button>
+      </div>
+    </div>
+    <div class="sheet tsheet" id="tsheet" hidden role="dialog" aria-labelledby="ts-name">
+      <div class="sh-top">
+        <div style="flex:1"><h2 id="ts-name"></h2><p id="ts-info"></p></div>
+        <button class="x" id="ts-x" aria-label="Fermer">×</button>
+      </div>
+      <div id="ts-body"></div>
+    </div>
+    <div class="bkbar" id="bkbar" hidden role="status"><span></span><button id="bkbar-save">Sauvegarder</button><button id="bkbar-later" class="lt">Plus tard</button></div>
+    <div class="panel" id="settings" hidden role="dialog" aria-labelledby="set-t">
+      <div class="ph"><h2 id="set-t">Réglages</h2><button class="x" data-close="settings" aria-label="Fermer">×</button></div>
+      <div class="pb" id="set-body"></div>
+    </div>
+    <div class="panel" id="detail" hidden role="dialog" aria-labelledby="det-t">
+      <div class="ph"><h2 id="det-t"></h2><button class="x" data-close="detail" aria-label="Fermer">×</button></div>
+      <div class="pb" id="det-body"></div>
+    </div>
+    <div class="panel" id="editor" hidden role="dialog" aria-labelledby="ed-t">
+      <div class="ph"><h2 id="ed-t">Nouveau voyage</h2><button class="x" data-close="editor" aria-label="Fermer">×</button></div>
+      <div class="pb" id="ed-body"></div>
+    </div>
+  </main>
+  <nav role="tablist">
+    <button role="tab" data-v="map" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Carte</button>
+    <button role="tab" data-v="list" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Pays</button>
+    <button role="tab" data-v="trips" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>Voyages</button>
+    <button role="tab" data-v="stats" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Bilan</button>
+  </nav>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const KEY = "carte-pays-v1";
+const CONT = {eu:"Europe", as:"Asie", af:"Afrique", na:"Amérique du Nord", sa:"Amérique du Sud", oc:"Océanie", an:"Antarctique"};
+const CORDER = ["eu","as","af","na","sa","oc","an"];
+const LABEL = {v:"Visité", p:"Prévu", "":"Pas encore"};
+let M = null, BY = {}, base = {}, over = {};
+let HOME = "FRA", TRIPS = [], selTrip = null;
+/* projection Equal Earth, identique à celle du fond de carte */
+const EA = [1.340264, -0.081106, 0.000893, 0.003796], EM = Math.sqrt(3) / 2;
+function ee(lon, lat){ const l = lon * Math.PI / 180, ph = lat * Math.PI / 180, t = Math.asin(EM * Math.sin(ph)), t2 = t * t, t6 = t2 ** 3;
+  return [l * Math.cos(t) / (EM * (EA[0] + 3 * EA[1] * t2 + t6 * (7 * EA[2] + 9 * EA[3] * t2))), t * (EA[0] + EA[1] * t2 + t6 * (EA[2] + EA[3] * t2))]; }
+const EXM = ee(180, 0)[0], EYM = ee(0, 90)[1];
+/* chez moi : point de départ des voyages (Paris par défaut) */
+const HOMEPT = () => (ST.opt && ST.opt.home) || {v: "Paris", c: [2.35, 48.86]};
+const C = e => e.home ? HOMEPT().c : e.c || (BY[e.p] && BY[e.p].ll) || [0, 0];
+const eName = e => e.home ? HOMEPT().v : e.v || (BY[e.p] ? BY[e.p].n : e.p);
+const tYear = t => t.an || (String(t.periode || "").match(/\d{4}/) || [""])[0];
+function proj(c){ const R = M.w / (2 * Math.PI), lat = Math.max(-85, Math.min(85, c[1]));
+  return [(c[0] + 180) / 360 * M.w, (M.ym - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) * R]; }
+function unproj(x, y){ const R = M.w / (2 * Math.PI); return [Math.round((x / M.w * 360 - 180) * 100) / 100, Math.round((2 * Math.atan(Math.exp(M.ym - y / R)) - Math.PI / 2) * 18000 / Math.PI) / 100]; }
+const LANDM = ["terre", "route", "train", "bus", "pied", "velo", "moto", "4l", "terre", "voiture", "stop"];
+const MODE = {terre: "terre", route: "route", train: "train", bus: "bus", pied: "à pied", velo: "vélo", moto: "moto", "4l": "4L", terre: "voie terrestre", voiture: "voiture", stop: "stop", bateau: "bateau", ferry: "ferry", avion: "avion", "?": "à préciser"};
+const kind = m => !m || m === "?" ? "unk" : LANDM.includes(m) ? "land" : (m === "bateau" || m === "ferry") ? "sea" : "air";
+function hav(a, b){ const R = 6371, r = Math.PI / 180, dl = (b[1] - a[1]) * r, dn = (b[0] - a[0]) * r;
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+function tripInfo(t){
+  const E = t.etapes, done = E.filter(e => !e.prevu), borders = [];
+  for(let i = 1; i < E.length; i++){
+    if(E[i].p !== E[i - 1].p) borders.push({a: E[i - 1].p, b: E[i].p, m: E[i].m || "?", k: kind(E[i].m), pv: !!E[i].prevu});
+  }
+  const countries = [...new Set(done.map(e => e.p))], all = [...new Set(E.map(e => e.p))];
+  const b = [1e9, 1e9, -1e9, -1e9]; E.forEach(e => { const q = proj(C(e)); b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); });
+  return {borders, countries, all, land: borders.filter(x => !x.pv && x.k === "land").length, done: borders.filter(x => !x.pv).length, box: b};
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const flag = iso => iso && iso.length === 2 ? String.fromCodePoint(...[...iso.toUpperCase()].map(c => 0x1F1A5 + c.charCodeAt(0))) : "";
+const st = id => (id in over ? over[id] : (base[id] || ""));
+const fmt = n => n.toLocaleString("fr-FR");
+
+/* tout ce que tu modifies dans l'appli : statuts (o), séjours (sej), voyages (trips), éléments supprimés (del), réglages (opt) */
+let ST = {o: {}, sej: {}, trips: null, del: [], seed: 0, opt: {terr: true, routes: true, fsort: "date"}};
+function load(){ try{ const j = JSON.parse(localStorage.getItem(KEY) || "{}"); ST = Object.assign(ST, j); ST.opt = Object.assign({terr: true, routes: true, fsort: "date"}, j.opt || {}); if(localStorage.getItem("carte-territoires") === "0" && !j.opt) ST.opt.terr = false; }catch(e){} over = ST.o || {}; ST.o = over; ST.sej = ST.sej || {}; ST.del = ST.del || []; }
+function save(){ ST.o = over; try{ localStorage.setItem(KEY, JSON.stringify(ST)); }catch(e){} }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+/* séjours d'un pays : ceux que tu as ajoutés + ceux qui viennent des grands voyages */
+function sejOf(id){
+  const own = (ST.sej[id] || []).map(x => Object.assign({own: true}, x)), L = [...own];
+  TRIPS.forEach(t => { const E = t.etapes.filter(e => e.p === id && !e.prevu); if(!E.length || own.some(x => x.voyage === t.id)) return;
+    const av = [...new Set(E.flatMap(e => e.avec || t.avec || []))]; L.push({an: tYear(t), avec: av, voyage: t.id}); });
+  return L.sort((a, b) => String(b.an || "").localeCompare(String(a.an || "")));
+}
+function people(){ const S = new Set(); Object.values(ST.sej).forEach(L => L.forEach(x => (x.avec || []).forEach(n => S.add(n)))); TRIPS.forEach(t => { (t.avec || []).forEach(n => S.add(n)); t.etapes.forEach(e => (e.avec || []).forEach(n => S.add(n))); }); return [...S].sort((a, b) => a.localeCompare(b, "fr")); }
+const splitNames = v => v.split(/[,;]+| et /).map(x => x.trim()).filter(Boolean);
+function setStatus(id, s){
+  if((base[id] || "") === s) delete over[id]; else over[id] = s;
+  save(); paint(); renderStats(); if(!$("#v-list").hidden) renderList();
+  if(sel === id) openSheet(id);
+}
+
+const PALS = [["terracotta", "Terre cuite", ["#dbe7e5", "#f1e8da", "#dc7f5e"]], ["blanc", "Carnet blanc", ["#edf2f6", "#dfe5eb", "#e23a5d"]], ["ocean", "Océan et sable", ["#1d4560", "#ece5d6", "#f08a3c"]], ["nuit", "Nuit polaire", ["#0b1119", "#243247", "#4fd1b5"]]];
+let pal = "terracotta";
+try{ pal = localStorage.getItem("carte-palette") || "terracotta"; }catch(e){}
+if(!PALS.some(x => x[0] === pal)) pal = "terracotta";
+function setPal(){ document.documentElement.removeAttribute("data-pal"); } /* une seule charte, commune aux applis */
+setPal(pal);
+/* ---------- carte ---------- */
+const svg = $("#map");
+let k = 1, tx = 0, ty = 0, kmin = 1, cw = 0, ch = 0, sel = null;
+function build(){
+  const P = M.pays;
+  const land = P.filter(p => p.id !== "ATA").map(p => `<path data-id="${p.id}" d="${p.d}"/>`).join("");
+  const dots = P.filter(p => p.dot).map(p => `<circle class="t${p.t}" data-id="${p.id}" cx="${p.x}" cy="${p.y}" r="6"/>`).join("");
+  const labels = P.filter(p => p.id !== "ATA").map(p => `<text data-id="${p.id}" x="${p.x}" y="${p.y}">${esc(p.n)}</text>`).join("");
+  svg.innerHTML = `<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--land)"/><rect width="3" height="8" fill="var(--vis)"/></pattern></defs>
+  <g id="vp"><path id="sphere" d="${M.sphere}"/><path id="grat" d="${M.grat}"/><g id="land">${land}</g><g id="routes"></g><g id="dots">${dots}</g><g id="hits"></g><g id="labels">${labels}</g><g id="stops"></g><g id="homept"></g></g>`;
+  $("#routes").innerHTML = routesSvg(); $("#hits").innerHTML = hitsSvg(); drawHome();
+}
+function drawHome(){
+  const q = proj(HOMEPT().c);
+  $("#homept").innerHTML = `<g class="hp" data-x="${q[0]}" data-y="${q[1]}"><circle r="11"/><path d="M-5.5 0.5L0 -5L5.5 0.5M-3.8 -0.8V5H3.8V-0.8"/><text y="-16">${esc(HOMEPT().v)}</text></g>`;
+  homeT();
+}
+function homeT(){ const g = $("#homept .hp"); if(g) g.setAttribute("transform", `translate(${g.dataset.x} ${g.dataset.y}) scale(${(1 / k).toFixed(5)})`); }
+function segPath(E, P, i){
+  const a = P[i - 1], b = P[i], k = kind(E[i].m), dl = C(E[i])[0] - C(E[i - 1])[0];
+  if(Math.abs(dl) > 180){ /* traverse le Pacifique : on coupe au bord de la carte */
+    const l2 = C(E[i])[0] + (dl > 0 ? -360 : 360), edge = dl > 0 ? -180 : 180, f = (edge - C(E[i - 1])[0]) / (l2 - C(E[i - 1])[0]), lat = C(E[i - 1])[1] + (C(E[i])[1] - C(E[i - 1])[1]) * f;
+    const e1 = proj([edge, lat]), e2 = proj([-edge, lat]);
+    return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${e1[0].toFixed(1)} ${e1[1].toFixed(1)}M${e2[0].toFixed(1)} ${e2[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  }
+  if(k === "air"){
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    let nx = -dy / L, ny = dx / L; if(ny > 0){ nx = -nx; ny = -ny; }
+    const o = L * .18; return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${(mx + nx * o).toFixed(1)} ${(my + ny * o).toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  }
+  if(k === "sea") return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  const sm = j => j >= 1 && j < P.length && ["land", "unk"].includes(kind(E[j].m)) && Math.abs(C(E[j])[0] - C(E[j - 1])[0]) <= 180;
+  const p0 = sm(i - 1) ? P[i - 2] : a, p3 = sm(i + 1) ? P[i + 1] : b;
+  const c1 = [a[0] + (b[0] - p0[0]) / 6, a[1] + (b[1] - p0[1]) / 6], c2 = [b[0] - (p3[0] - a[0]) / 6, b[1] - (p3[1] - a[1]) / 6];
+  return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+}
+const DASH = {air: "7 6", sea: "1 6", unk: "2 5", land: ""};
+const TCOLS = ["#d7263d", "#1b98e0", "#7b2cbf", "#2a9d8f", "#f2b705", "#1f2d3d", "#ffffff", "#e76f51", "#4a7c59"];
+const tColor = t => t.couleur || TCOLS[Math.max(0, TRIPS.indexOf(t)) % TCOLS.length];
+/* le point est-il sur la terre ? (pour n'afficher en pointillés que la partie en mer d'un trajet en bateau) */
+/* contours des pays décodés depuis le fond de carte (indépendant de l'affichage) */
+const RINGS = {};
+function ringsOf(p){
+  if(RINGS[p.id]) return RINGS[p.id];
+  const out = []; (p.d.match(/M[^z]*z/g) || []).forEach(sub => {
+    const m = sub.match(/^M(-?[\d.]+) (-?[\d.]+)l(.*)z$/); if(!m) return;
+    let x = +m[1], y = +m[2]; const r = [[x, y]], n = (m[3].match(/-?\d*\.?\d+/g) || []).map(Number);
+    for(let k = 0; k + 1 < n.length; k += 2){ x += n[k]; y += n[k + 1]; r.push([x, y]); }
+    out.push(r); });
+  return RINGS[p.id] = out;
+}
+function inRing(r, x, y){ let c = false; for(let i = 0, j = r.length - 1; i < r.length; j = i++){ const a = r[i], b = r[j]; if((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function onLand(x, y){
+  for(const p of M.pays){ const b = p.b; if(x < b[0] - 1 || x > b[2] + 1 || y < b[1] - 1 || y > b[3] + 1) continue;
+    let c = false; ringsOf(p).forEach(r => { if(inRing(r, x, y)) c = !c; }); if(c) return true; }
+  return false;
+}
+function seaSplit(a, b){
+  const n = Math.max(12, Math.min(80, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3))), runs = [];
+  for(let j = 0; j <= n; j++){ const f = j / n, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, l = onLand(x, y);
+    if(!runs.length || runs[runs.length - 1].l !== l) runs.push({l, pts: runs.length ? [runs[runs.length - 1].pts.slice(-1)[0]] : []});
+    runs[runs.length - 1].pts.push([x, y]); }
+  const d = l => runs.filter(r => r.l === l && r.pts.length > 1).map(r => `M${r.pts[0][0].toFixed(1)} ${r.pts[0][1].toFixed(1)}L${r.pts[r.pts.length - 1][0].toFixed(1)} ${r.pts[r.pts.length - 1][1].toFixed(1)}`).join("");
+  return {land: d(true), sea: d(false)};
+}
+function segsSvg(E, P){
+  let out = "";
+  for(let i = 1; i < E.length; i++){
+    const k = kind(E[i].m), pv = E[i].prevu ? " prevu" : "";
+    if(k === "sea" && Math.abs(C(E[i])[0] - C(E[i - 1])[0]) <= 180){ const r = seaSplit(P[i - 1], P[i]);
+      if(r.land) out += `<path class="land${pv}"${pv ? ` data-dash="5 6"` : ""} d="${r.land}"/>`;
+      if(r.sea) out += `<path class="sea${pv}" data-dash="${DASH.sea}" d="${r.sea}"/>`; continue; }
+    const d = DASH[k] || (E[i].prevu ? "5 6" : "");
+    out += `<path class="${k}${pv}"${d ? ` data-dash="${d}"` : ""} d="${segPath(E, P, i)}"/>`;
+  }
+  return out;
+}
+function routesSvg(){
+  return TRIPS.map(t => { const E = t.etapes, P = E.map(e => proj(C(e)));
+    return `<g data-t="${t.id}" style="stroke:${tColor(t)}">${segsSvg(E, P)}</g>`; }).join("");
+}
+function hitsSvg(){
+  return TRIPS.map(t => { const E = t.etapes, P = E.map(e => proj(C(e))); let d = `M${P[0][0].toFixed(0)} ${P[0][1].toFixed(0)}`;
+    for(let i = 1; i < P.length; i++) d += (Math.abs(C(E[i])[0] - C(E[i - 1])[0]) > 180 ? "M" : "L") + P[i][0].toFixed(0) + " " + P[i][1].toFixed(0);
+    return `<path data-trip="${t.id}" d="${d}"/>`; }).join("");
+}
+let B = [0, 0, 1, 1];
+function size(){ const r = svg.getBoundingClientRect(); cw = r.width; ch = r.height; kmin = Math.min(cw / (B[2] - B[0]), ch / (B[3] - B[1])); }
+function clamp(){
+  k = Math.max(kmin * .9, Math.min(kmin * 40, k));
+  const mw = (B[2] - B[0]) * k, mh = (B[3] - B[1]) * k, ox = B[0] * k, oy = B[1] * k;
+  tx = mw <= cw ? (cw - mw) / 2 - ox : Math.min(cw * .25 - ox, Math.max(cw * .75 - mw - ox, tx));
+  ty = mh <= ch ? (ch - mh) / 2 - oy : Math.min(ch * .25 - oy, Math.max(ch * .75 - mh - oy, ty));
+}
+let raf = 0, detailT = 0;
+function apply(){
+  clamp();
+  $("#vp").setAttribute("transform", `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${k.toFixed(5)})`); homeT();
+  const g = $("#labels"); g.setAttribute("font-size", (11.5 / k).toFixed(3)); g.setAttribute("stroke-width", (3 / k).toFixed(3));
+  clearTimeout(detailT); detailT = setTimeout(detail, 60);
+}
+function req(){ if(!raf) raf = requestAnimationFrame(() => { raf = 0; apply(); }); }
+function detail(){
+  const r = 4.2 / k;
+  document.querySelectorAll("#dots circle").forEach(c => c.setAttribute("r", r.toFixed(3)));
+  const h = 7 / k, pat = $("#hatch");
+  pat.setAttribute("width", h); pat.setAttribute("height", h);
+  pat.children[0].setAttribute("width", h); pat.children[0].setAttribute("height", h); pat.children[1].setAttribute("width", h * .42); pat.children[1].setAttribute("height", h);
+  const z = k / kmin;
+  const rt = $("#routes"); rt.setAttribute("stroke-width", (2.4 / k).toFixed(4));
+  rt.querySelectorAll("[data-dash]").forEach(p => p.setAttribute("stroke-dasharray", p.dataset.dash.split(" ").map(v => (v / k).toFixed(3)).join(" ")));
+  const on = selTrip && rt.querySelector(`[data-t="${selTrip}"]`); rt.querySelectorAll("g").forEach(g => g.setAttribute("stroke-width", g === on ? (3.6 / k).toFixed(4) : ""));
+  $("#hits").setAttribute("stroke-width", (22 / k).toFixed(3));
+  const sg = $("#stops"); if(sg.childElementCount){
+    sg.querySelectorAll("circle").forEach(c => { c.setAttribute("r", (4.2 / k).toFixed(3)); c.setAttribute("stroke-width", (2 / k).toFixed(3)); });
+    sg.setAttribute("font-size", (11.5 / k).toFixed(3)); sg.setAttribute("stroke-width", (3 / k).toFixed(3));
+    let last = []; sg.querySelectorAll("text").forEach(t => { t.setAttribute("y", (+t.dataset.y - 11 / k).toFixed(2)); const x = +t.getAttribute("x") * k, y = +t.getAttribute("y") * k, ok = last.every(q => Math.hypot(q[0] - x, q[1] - y) > 46); t.style.display = ok ? "" : "none"; if(ok) last.push([x, y]); });
+  }
+  svg.classList.toggle("close", z > 2.6);
+  document.querySelectorAll("#labels text").forEach(t => {
+    const p = BY[t.dataset.id], w = (p.b[2] - p.b[0]) * k, show = p.id === sel || (z > 1.7 && w > p.n.length * 6.5 + 8) || (p.dot && z > 7);
+    t.style.display = show && !selTrip ? "" : "none";
+  });
+}
+function zoomAt(px, py, f){ const nk = Math.max(kmin * .9, Math.min(kmin * 40, k * f)); tx = px - (px - tx) * nk / k; ty = py - (py - ty) * nk / k; k = nk; req(); }
+function fitBox(b, pad = 28, anim = true, inset = 0){
+  const bw = Math.max(b[2] - b[0], 40), bh = Math.max(b[3] - b[1], 40), hh = Math.max(120, ch - inset);
+  const nk = Math.min((cw - pad * 2) / bw, (hh - pad * 2) / bh, kmin * 40);
+  const ntx = cw / 2 - (b[0] + b[2]) / 2 * nk, nty = hh / 2 - (b[1] + b[3]) / 2 * nk;
+  if(!anim || matchMedia("(prefers-reduced-motion: reduce)").matches){ k = nk; tx = ntx; ty = nty; apply(); return; }
+  const k0 = k, x0 = tx, y0 = ty, t0 = performance.now();
+  const step = now => { const u = Math.min(1, (now - t0) / 420), e = 1 - Math.pow(1 - u, 3);
+    k = k0 + (nk - k0) * e; tx = x0 + (ntx - x0) * e; ty = y0 + (nty - y0) * e; apply(); if(u < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function mineBox(){
+  let ids = M.pays.filter(p => st(p.id) === "v").map(p => p.id);
+  if(!ids.length) ids = M.pays.filter(p => st(p.id)).map(p => p.id);
+  if(!ids.length) return null;
+  const b = [1e9, 1e9, -1e9, -1e9];
+  ids.forEach(id => { const q = BY[id].b; b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[2]); b[3] = Math.max(b[3], q[3]); });
+  return b;
+}
+let showingWorld = false;
+function fitMine(anim){ const b = mineBox(); if(!b){ worldView(); return; } showingWorld = false; fitBox(b, 20, anim); }
+const zc = () => { if(sel){ const b = BY[sel].b, x = tx + (b[0] + b[2]) / 2 * k, y = ty + (b[1] + b[3]) / 2 * k; if(x > 0 && x < cw && y > 0 && y < ch) return [x, y]; } return [cw / 2, ch / 2]; };
+$("#z-in").onclick = () => zoomAt(...zc(), 1.8);
+$("#z-out").onclick = () => zoomAt(...zc(), 1 / 1.8);
+function worldView(){ const kk = Math.max(kmin, ch / (B[3] - B[1]) * .62), bw = cw / kk, bh = ch / kk, cx = M.w * .56, cy = (B[1] + B[3]) / 2;
+  showingWorld = true; fitBox([cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2], 0); }
+$("#z-fit").onclick = () => { if(showingWorld) fitMine(true); else worldView(); };
+
+/* gestes : glisser, pincer, toucher */
+const pts = new Map(); let moved = false, down = null, last = null;
+svg.addEventListener("pointerdown", e => {
+  svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if(pts.size === 1){ moved = false; down = {x: e.clientX, y: e.clientY, t: Date.now()}; } else moved = true;
+  last = null;
+});
+svg.addEventListener("pointermove", e => {
+  if(!pts.has(e.pointerId)) return;
+  const prev = pts.get(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if(pts.size === 1){
+    if(down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) moved = true;
+    if(moved){ tx += e.clientX - prev.x; ty += e.clientY - prev.y; req(); }
+  } else if(pts.size === 2){
+    const [a, b] = [...pts.values()], r = svg.getBoundingClientRect();
+    const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top, d = Math.hypot(a.x - b.x, a.y - b.y);
+    if(last){ tx += mx - last.mx; ty += my - last.my; zoomAt(mx, my, d / last.d); }
+    last = {mx, my, d};
+  }
+});
+const up = e => {
+  if(!pts.has(e.pointerId)) return;
+  pts.delete(e.pointerId); last = null;
+  if(pts.size === 0 && !moved && down && Date.now() - down.t < 600 && e.type === "pointerup"){
+    if(placing !== null){ const r = svg.getBoundingClientRect(); endPlacing(unproj((e.clientX - r.left - tx) / k, (e.clientY - r.top - ty) / k)); return; }
+    const t = document.elementFromPoint(e.clientX, e.clientY), tr = t && t.closest("[data-trip]"), el = t && t.closest("[data-id]");
+    if(tr){ openTrip(tr.dataset.trip, false); return; }
+    if(selTrip){ closeTrip(); return; }
+    if(el) select(el.dataset.id); else closeSheet();
+  }
+};
+svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+svg.addEventListener("wheel", e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY / 300)); }, {passive: false});
+
+function paint(){
+  document.querySelectorAll("#land path,#dots circle,#labels text").forEach(el => { const s = st(el.dataset.id); el.classList.toggle("v", s === "v"); el.classList.toggle("p", s === "p"); el.classList.toggle("sel", el.dataset.id === sel); });
+  const land = $("#land"), dots = $("#dots");
+  if(sel){ const el = land.querySelector(`[data-id="${sel}"]`); if(el) land.appendChild(el); const d = dots.querySelector(`[data-id="${sel}"]`); if(d) dots.appendChild(d); }
+  const VA = M.pays.filter(p => p.t && st(p.id) === "v"), V = VA.length;
+
+  const P = M.pays.filter(p => p.t && st(p.id) === "p").length, tot = M.pays.filter(p => p.t).length;
+  $("#sub").innerHTML = `<i></i><span><b>${V}</b> pays · ${Math.round(VA.length / tot * 100)} % du monde · ${P} prévu${P > 1 ? "s" : ""}</span>`;
+}
+function select(id){ if(selTrip) closeTrip(); sejForm = false; sel = id; paint(); detail(); openSheet(id); }
+function openSheet(id){
+  const p = BY[id], s = st(id);
+  $("#sh-flag").textContent = flag(p.iso);
+  $("#sh-name").textContent = p.n;
+  $("#sh-info").textContent = (CONT[p.c] || "") + (p.t ? "" : " · territoire" + (p.s && BY[p.s] ? " (" + BY[p.s].n + ")" : "") + ", hors décompte");
+  $("#sh-seg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s === s)));
+  renderSej(id);
+  $("#tsheet").hidden = true;
+  $("#sheet").hidden = false;
+}
+/* champ « avec qui » : pastilles + suggestions parmi les compagnons déjà connus */
+const PF = {};
+function peopleField(id){ const L = PF[id] || (PF[id] = []);
+  return `<div class="pf" data-pf="${id}">${L.map(n => `<span class="chip">${esc(n)}<button type="button" data-rmp="${esc(n)}" aria-label="Retirer ${esc(n)}">×</button></span>`).join("")}<input class="pfi" placeholder="${L.length ? "Ajouter quelqu'un…" : "Avec qui ? (vide = seul)"}" autocomplete="off" autocapitalize="words" enterkeyhint="done"><div class="pfs"></div></div>`; }
+function pfSuggest(box){
+  const id = box.dataset.pf, q = box.querySelector(".pfi").value.trim(), nq = norm(q), L = PF[id] || [];
+  const known = people().filter(n => !L.includes(n) && (!nq || norm(n).includes(nq))).slice(0, 8);
+  const exact = people().some(n => norm(n) === nq);
+  box.querySelector(".pfs").innerHTML = known.map(n => `<button type="button" data-pick="${esc(n)}">${esc(n)}</button>`).join("") + (q && !exact && !L.some(n => norm(n) === nq) ? `<button type="button" class="new" data-pick="${esc(q)}">+ Ajouter « ${esc(q)} »</button>` : "");
+}
+function pfAdd(box, name){
+  const id = box.dataset.pf, L = PF[id] = PF[id] || [], n = name.trim(); if(!n) return;
+  const known = people().find(x => norm(x) === norm(n)) || n.charAt(0).toUpperCase() + n.slice(1);
+  if(!L.includes(known)) L.push(known);
+  const nb = document.createElement("div"); nb.innerHTML = peopleField(id); const nf = nb.firstChild; box.replaceWith(nf);
+  const inp = nf.querySelector(".pfi"); inp.focus({preventScroll: true}); pfSuggest(nf);
+}
+document.addEventListener("focusin", e => { const b = e.target.closest && e.target.closest(".pf"); if(b && e.target.classList.contains("pfi")) pfSuggest(b); });
+document.addEventListener("input", e => { const b = e.target.closest && e.target.closest(".pf"); if(b) pfSuggest(b); });
+document.addEventListener("keydown", e => { const b = e.target.closest && e.target.closest(".pf"); if(b && e.key === "Enter"){ e.preventDefault(); pfAdd(b, e.target.value); } });
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest(".pf"); if(!b) return;
+  const pk = e.target.closest("[data-pick]"); if(pk){ pfAdd(b, pk.dataset.pick); return; }
+  const rm = e.target.closest("[data-rmp]"); if(rm){ const id = b.dataset.pf; PF[id] = (PF[id] || []).filter(n => n !== rm.dataset.rmp); const nb = document.createElement("div"); nb.innerHTML = peopleField(id); b.replaceWith(nb.firstChild); }
+});
+let sejForm = false;
+function renderSej(id){
+  const s = st(id), L = sejOf(id), tn = v => { const t = TRIPS.find(x => x.id === v); return t ? t.nom : ""; };
+  if(id === HOME){ $("#sh-sej").innerHTML = `<p class="home">Chez toi : pas de séjours à noter.</p>`; return; }
+  const list = L.length ? `<ul class="sej">${L.map(x => `<li><b>${esc(x.an || "?")}</b><span>${x.avec && x.avec.length ? "avec " + esc(x.avec.join(", ")) : "seul"}${x.voyage && tn(x.voyage) ? " · " + esc(tn(x.voyage)) : ""}</span>${x.own ? `<button class="del" data-del-sej="${x.id}" aria-label="Supprimer ce séjour">×</button>` : ""}</li>`).join("")}</ul>` : "";
+  const ppl = people();
+  const form = sejForm ? `<form class="sform" id="sform"><div class="frow"><label>Année<input id="sf-an" type="number" inputmode="numeric" min="1950" max="2100" placeholder="2019"></label></div>
+    <label class="fld">Avec qui</label>${peopleField("sej")}
+    <div class="frow"><button class="btn" type="submit">Ajouter</button><button class="btn alt" type="button" id="sf-cancel">Annuler</button></div></form>`
+    : `<button class="addsej" id="sf-open">+ Ajouter un séjour (année, avec qui)</button>`;
+  $("#sh-sej").innerHTML = `<p class="tsub2">Séjours</p>${list || (s === "v" ? `<p class="home" style="color:var(--muted);font-weight:400;margin-top:4px">Aucun séjour noté.</p>` : "")}${form}<datalist id="ppl-list">${ppl.map(n => `<option value="${esc(n)}">`).join("")}</datalist>`;
+}
+$("#sh-sej").addEventListener("click", e => {
+  if(e.target.id === "sf-open"){ sejForm = true; PF.sej = []; renderSej(sel); setTimeout(() => { const a = $("#sf-an"); if(a) a.focus(); }, 50); }
+  if(e.target.id === "sf-cancel"){ sejForm = false; renderSej(sel); }
+  const d = e.target.closest("[data-del-sej]"); if(d){ if(d.dataset.delSej.startsWith("f-")) ST.del.push(d.dataset.delSej); ST.sej[sel] = (ST.sej[sel] || []).filter(x => x.id !== d.dataset.delSej); save(); renderSej(sel); renderStats(); if(!$("#v-list").hidden) renderList(); }
+});
+$("#sh-sej").addEventListener("submit", e => {
+  e.preventDefault(); const an = parseInt($("#sf-an").value, 10);
+  if(!(an > 1900 && an < 2101)){ $("#sf-an").focus(); return; }
+  (ST.sej[sel] = ST.sej[sel] || []).push({id: uid(), an, avec: [...(PF.sej || [])]}); PF.sej = [];
+  if(st(sel) !== "v") setStatus(sel, "v");
+  sejForm = false; save(); renderSej(sel); renderStats(); if(!$("#v-list").hidden) renderList();
+});
+function closeSheet(){ $("#sheet").hidden = true; if(sel){ sel = null; paint(); detail(); } }
+$("#sh-x").onclick = closeSheet;
+$("#sh-seg").onclick = e => { const b = e.target.closest("button"); if(b && sel) setStatus(sel, b.dataset.s); };
+
+/* ---------- voyages ---------- */
+function openTrip(id, fit = true){
+  const t = TRIPS.find(x => x.id === id); if(!t) return;
+  if(sel){ sel = null; paint(); }
+  $("#sheet").hidden = true; selTrip = id; const I = tripInfo(t);
+  svg.classList.add("trip-on"); $("#stops").style.setProperty("--tc", tColor(t));
+  $("#routes").querySelectorAll("g").forEach(g => g.classList.toggle("on", g.dataset.t === id));
+  $("#land").querySelectorAll("path").forEach(p => p.classList.toggle("intrip", I.all.includes(p.dataset.id)));
+  $("#stops").innerHTML = t.etapes.map((e, i) => { const q = proj(C(e)); if(e.home || (i === t.etapes.length - 1 && e.v && e.v === t.etapes[0].v && e.p === t.etapes[0].p)) return "";
+    return `<circle class="${e.prevu ? "pv" : ""}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4"/><text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" data-y="${q[1].toFixed(1)}" text-anchor="middle">${esc(eName(e))}</text>`; }).join("");
+  const nm = c => BY[c] ? BY[c].n : c, fg = c => BY[c] ? flag(BY[c].iso) : "";
+  /* même présentation que l'onglet Frontières de l'appli Stats */
+  const FMC = {land: ["voie<br>terrestre", "var(--turq)"], air: ["avion", "var(--coral)"], sea: ["bateau", "#f4a261"], unk: ["à&nbsp;préciser", "var(--muted)"]};
+  const row = (x, i) => { const m = FMC[x.k] || FMC.unk; return `<li class="${x.pv ? "pv" : ""}"><span class="num">${i + 1}</span><div class="fr2"><span class="fl">${fg(x.a)}</span><span class="nm">${esc(nm(x.a))}</span><span class="ar">→</span><span class="fl">${fg(x.b)}</span><span class="nm b">${esc(nm(x.b))}</span></div><span class="via" style="color:${m[1]}">${m[0]}</span></li>`; };
+  const D = I.borders.filter(x => !x.pv), F = I.borders.filter(x => x.pv);
+  $("#ts-name").innerHTML = esc(t.nom) + (t.brouillon ? `<span class="badge">brouillon</span>` : "");
+  $("#ts-info").textContent = [t.periode, t.avec && t.avec.length ? "avec " + t.avec.join(", ") : ""].filter(Boolean).join(" · ");
+  $("#ts-body").innerHTML = `<div class="tchips"><span><b>${I.countries.length}</b>pays</span><span><b>${I.done}</b>frontière${I.done > 1 ? "s" : ""}</span><span><b>${I.land}</b>par la terre</span></div>
+    ${D.length ? `<p class="tsub2">Frontières franchies</p><ol class="frl">${D.map(row).join("")}</ol>` : ""}
+    ${F.length ? `<p class="tsub2">À venir</p><ol class="frl">${F.map((x, i) => row(x, D.length + i)).join("")}</ol>` : ""}
+    ${t.brouillon ? `<p class="tsub2" style="font-weight:400">Itinéraire provisoire : touche « Modifier » pour corriger les étapes et les frontières.</p>` : ""}
+    <button class="btn alt" data-edit="${t.id}" style="margin-top:14px">Modifier ce voyage</button>`;
+  $("#tsheet").hidden = false; $("#tsheet").scrollTop = 0;
+  document.querySelectorAll("#ts-body .fr2").forEach(l => { let f = 15; l.style.fontSize = f + "px"; while(f > 10 && l.scrollWidth > l.clientWidth + 1){ f -= .5; l.style.fontSize = f + "px"; } });
+  if(fit){ const b = I.box, pad = 40; fitBox([b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad], 16, true, $("#tsheet").offsetHeight - 10); } else detail();
+}
+function closeTrip(){
+  selTrip = null; svg.classList.remove("trip-on"); $("#tsheet").hidden = true; $("#stops").innerHTML = "";
+  $("#routes").querySelectorAll("g").forEach(g => g.classList.remove("on")); $("#land").querySelectorAll(".intrip").forEach(p => p.classList.remove("intrip")); detail();
+}
+$("#ts-x").onclick = closeTrip;
+$("#ts-body").addEventListener("click", e => { const b = e.target.closest("[data-edit]"); if(b) openEditor(b.dataset.edit); });
+function renderTrips(){
+  const cards = TRIPS.map(t => { const I = tripInfo(t), seq = [];
+    t.etapes.forEach(e => { if(!seq.length || seq[seq.length - 1].p !== e.p) seq.push({p: e.p, pv: !!e.prevu}); });
+    return `<button class="tcard" data-trip="${t.id}" style="border-left:6px solid ${tColor(t)}"><h4>${esc(t.nom)}${t.brouillon ? `<span class="badge">brouillon</span>` : ""}</h4><p>${esc([t.periode, t.avec && t.avec.length ? "avec " + t.avec.join(", ") : ""].filter(Boolean).join(" · "))}</p>
+      <div class="chain">${seq.map((x, i) => `${i ? "<i>›</i>" : ""}<span class="${x.pv ? "pv" : ""}">${BY[x.p] ? flag(BY[x.p].iso) : x.p}</span>`).join("")}</div>
+      <div class="tchips"><span><b>${I.countries.length}</b>pays</span><span><b>${I.land}</b>frontière${I.land > 1 ? "s" : ""} par la terre</span></div></button>`; }).join("");
+  $("#trips").innerHTML = `<button class="btn" id="new-trip">+ Nouveau voyage</button>${cards || `<p class="empty">Aucun voyage pour l'instant.</p>`}
+    <p class="foot">Les tracés sont simplifiés : un point par pays (ou par grande ville si tu me la donnes). Pour chaque passage d'un pays à l'autre, tu indiques si c'était par la terre, en avion ou par la mer.</p>`;
+}
+$("#trips").onclick = e => { if(e.target.id === "new-trip"){ openEditor(null); return; } const c = e.target.closest("[data-trip]"); if(c){ show("map"); openTrip(c.dataset.trip); } };
+function setTrips(){
+  TRIPS = (ST.trips || []).filter(t => t.etapes && t.etapes.length > 1);
+  if($("#routes")){ $("#routes").innerHTML = routesSvg(); $("#hits").innerHTML = hitsSvg(); if(selTrip && !TRIPS.some(t => t.id === selTrip)) closeTrip(); detail(); }
+  if(!$("#v-trips").hidden) renderTrips();
+}
+
+/* ---------- éditeur de voyage ---------- */
+let ED = null, placing = null;
+const MBTN = [["terre", "Terre"], ["avion", "Avion"], ["bateau", "Mer"]];
+const mk = m => ({land: "terre", air: "avion", sea: "bateau"})[kind(m)] || "";
+const PIN = `<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>`;
+function openEditor(id){
+  const t = id && TRIPS.find(x => x.id === id);
+  ED = t ? {id: t.id, nom: t.nom, an: tYear(t), couleur: t.couleur || null, etapes: t.etapes.map(e => Object.assign({}, e)), orig: t, confirm: false, open: null, view: null}
+         : {id: null, nom: "", an: "", couleur: null, etapes: [{p: HOME, home: true}], confirm: false, open: null, view: null};
+  PF.trip = t ? [...(t.avec || [])] : [];
+  renderEditor(); openPanel("editor"); drawMini();
+}
+function grab(){
+  if(!ED || !$("#ed-nom")) return; ED.nom = $("#ed-nom").value; ED.an = $("#ed-an").value;
+  if(ED.open !== null && ED.etapes[ED.open]){ const L = PF["st" + ED.open]; if(L && L.length) ED.etapes[ED.open].avec = [...L]; }
+}
+function renderEditor(){
+  const E = ED.etapes, tav = (PF.trip || []).join(", ") || "seul";
+  $("#ed-t").textContent = ED.id ? "Modifier le voyage" : "Nouveau voyage";
+  const step = (e, i) => {
+    const av = e.avec ? e.avec.join(", ") || "seul" : "comme le voyage";
+    if(e.home) return `<li class="step home"><span class="f hico"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6.5 9.5V20h11V9.5"/></svg></span><span class="nm">${esc(HOMEPT().v)}<small>chez moi · ${i ? "retour" : "départ"}</small></span><button class="ib" data-${i ? "noret" : "nodep"}="1" aria-label="Retirer">×</button></li>`;
+    return `<li class="step"><span class="f">${BY[e.p] ? flag(BY[e.p].iso) : ""}</span><span class="nm">${esc(BY[e.p] ? BY[e.p].n : e.p)}${e.v ? ` · ${esc(e.v)}` : ""}
+      <small><button class="lk" data-av="${i}">avec : ${esc(av)}</button>${e.c ? ` · point déplacé · <button class="lk" data-unplace="${i}">remettre au centre</button>` : ""}</small></span>
+      <button class="pvb${e.prevu ? " on" : ""}" data-pv="${i}" aria-pressed="${!!e.prevu}">à venir</button><button class="ib" data-up="${i}" aria-label="Monter"${i && !E[i - 1].home ? "" : " disabled"}>↑</button><button class="ib" data-rm="${i}" aria-label="Retirer">×</button></li>
+      ${ED.open === i ? `<li class="avbox"><p>Avec qui dans ce pays ?</p>${peopleField("st" + i)}<div class="frow"><button class="btn" data-avok="${i}">Valider</button><button class="btn alt" data-avreset="${i}">Comme le voyage (${esc(tav)})</button></div></li>` : ""}`;
+  };
+  $("#ed-body").innerHTML = `
+  <label class="fld">Nom du voyage<input id="ed-nom" value="${esc(ED.nom)}" placeholder="Road trip en Amérique latine" autocomplete="off"></label>
+  <label class="fld" style="width:8em;margin-left:0">Année<input id="ed-an" type="number" inputmode="numeric" value="${esc(ED.an)}" placeholder="2018"></label>
+  <label class="fld">Avec qui (pour tout le voyage)</label>${peopleField("trip")}
+  <label class="fld">Couleur du tracé</label><div class="cols">${TCOLS.map(c => `<button class="sw${ED.couleur === c ? " on" : ""}" data-col="${c}" style="background:${c}" aria-label="Couleur ${c}" aria-pressed="${ED.couleur === c}"></button>`).join("")}<button class="swa${ED.couleur ? "" : " on"}" data-col="" aria-pressed="${!ED.couleur}">auto</button></div>
+  <h3>Étapes dans l'ordre<span>${E.length}</span></h3>
+  <div class="homes">${sw("ed-dep", E.length && E[0].home, `Départ de chez moi (${esc(HOMEPT().v)})`, "")}${sw("ed-ret", E.length > 1 && E[E.length - 1].home, `Retour chez moi (${esc(HOMEPT().v)})`, "")}</div>
+  <div class="mini" id="mini-wrap">${E.length ? `<svg id="mini" aria-label="Aperçu du tracé : fais glisser un point pour le déplacer"></svg><div class="mtools"><button class="ib" data-mz="1.6" aria-label="Zoomer">+</button><button class="ib" data-mz="0.625" aria-label="Dézoomer">−</button><button class="ib" data-mz="0" aria-label="Recadrer">⤢</button></div><p class="mhint">Fais glisser un point pour suivre ton vrai chemin.</p>` : `<p class="mhint">La carte du voyage apparaîtra ici dès le premier pays.</p>`}</div>
+  ${E.length ? `<ol class="steps">${E.map((e, i) => `${i ? (e.p !== E[i - 1].p ? `<li class="mrow"><span>Frontière</span><div class="mseg">${MBTN.map(([m, l]) => `<button data-mode="${m}" data-i="${i}" aria-pressed="${mk(e.m) === m}">${l}</button>`).join("")}</div></li>` : `<li class="mrow same"><span>même pays, pas de frontière</span></li>`) : ""}${step(e, i)}`).join("")}</ol>` : `<p class="empty" style="padding:8px 0">Ajoute les pays dans l'ordre où tu les as traversés. Un pays peut revenir plusieurs fois (par exemple Kazakhstan → Ouzbékistan → Kazakhstan).</p>`}
+  <div class="picker"><input class="search" id="ed-q" type="search" placeholder="Ajouter un pays…" autocomplete="off"><div id="ed-res"></div></div>
+  <div class="msg" id="ed-msg" role="status"></div>
+  <div class="frow"><button class="btn" id="ed-save">Enregistrer</button><button class="btn alt" id="ed-cancel">Annuler</button></div>
+  ${ED.id ? `<button class="btn danger" id="ed-del">${ED.confirm ? "Confirmer la suppression" : "Supprimer ce voyage"}</button>` : ""}`;
+  drawMini();
+}
+/* mini-carte en direct dans l'éditeur */
+function miniFit(){
+  const E = ED.etapes, P = E.map(e => proj(C(e))), b = [1e9, 1e9, -1e9, -1e9];
+  P.forEach(q => { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); });
+  E.forEach(e => { if(E.length < 3 && BY[e.p]){ const q = BY[e.p].b; b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[2]); b[3] = Math.max(b[3], q[3]); } });
+  const w = Math.max(80, b[2] - b[0]), h = Math.max(60, b[3] - b[1]), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+  ED.view = {cx, cy, w: w * 1.3, h: h * 1.3}; ED.vn = E.length;
+}
+function drawMini(){
+  const m = $("#mini"); if(!m) return; const E = ED.etapes;
+  if(!ED.view || ED.vn !== E.length) miniFit();
+  const W = m.clientWidth || 340, H = m.clientHeight || 230, v = ED.view, s = Math.max(v.w / W, v.h / H), vw = W * s, vh = H * s, x0 = v.cx - vw / 2, y0 = v.cy - vh / 2;
+  m.setAttribute("viewBox", `${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`); ED.s = s;
+  const inView = p => !(p.b[2] < x0 || p.b[0] > x0 + vw || p.b[3] < y0 || p.b[1] > y0 + vh);
+  const land = M.pays.filter(inView).map(p => `<path class="${st(p.id) === "v" || E.some(e => e.p === p.id && !e.prevu) ? "v" : ""}" d="${p.d}"/>`).join("");
+  const P = E.map(e => proj(C(e))), col = ED.couleur || "var(--route)";
+  const segs = segsSvg(E, P).replace(/data-dash="([^"]*)"/g, (_, d) => `stroke-dasharray="${d.split(" ").map(x => (x * s).toFixed(2)).join(" ")}"`);
+  const dots = P.map((q, i) => E[i].home ? `<g class="mhome"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(11 * s).toFixed(2)}"/><path transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${s.toFixed(4)})" d="M-5.5 0.5L0 -5L5.5 0.5M-3.8 -0.8V5H3.8V-0.8"/></g>` : `<g class="mpt" data-si="${i}"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(11 * s).toFixed(2)}"/><text x="${q[0].toFixed(1)}" y="${(q[1] + 4 * s).toFixed(1)}" font-size="${(11 * s).toFixed(2)}">${i + 1}</text></g>`).join("");
+  m.innerHTML = `<rect x="${x0}" y="${y0}" width="${vw}" height="${vh}" class="msea"/><g class="mland" stroke-width="${(0.8 * s).toFixed(3)}">${land}</g><g class="mroute" style="stroke:${col}" stroke-width="${(2.6 * s).toFixed(3)}">${segs}</g><g stroke-width="${(2 * s).toFixed(3)}">${dots}</g>`;
+}
+{
+  let drag = null;
+  const pt = (m, e) => { const r = m.getBoundingClientRect(), vb = m.viewBox.baseVal; return [vb.x + (e.clientX - r.left) / r.width * vb.width, vb.y + (e.clientY - r.top) / r.height * vb.height]; };
+  $("#ed-body").addEventListener("pointerdown", e => {
+    const m = e.target.closest("#mini"); if(!m) return; e.preventDefault(); m.setPointerCapture(e.pointerId);
+    const g = e.target.closest(".mpt"); drag = g ? {i: +g.dataset.si} : {pan: pt(m, e), view: Object.assign({}, ED.view)};
+  });
+  $("#ed-body").addEventListener("pointermove", e => {
+    const m = e.target.closest("#mini") || $("#mini"); if(!drag || !m) return;
+    if(drag.i !== undefined){ const q = pt(m, e); ED.etapes[drag.i].c = unproj(q[0], q[1]); delete ED.etapes[drag.i].v; drag.moved = true; drawMini(); }
+    else { const q = pt(m, e); ED.view.cx -= q[0] - drag.pan[0]; ED.view.cy -= q[1] - drag.pan[1]; drawMini(); }
+  });
+  const end = () => { if(drag && drag.moved){ grab(); const v = ED.view; renderEditor(); ED.view = v; drawMini(); } drag = null; };
+  $("#ed-body").addEventListener("pointerup", end); $("#ed-body").addEventListener("pointercancel", end);
+}
+$("#ed-body").addEventListener("change", e => {
+  if(e.target.id !== "ed-dep" && e.target.id !== "ed-ret") return; grab(); const E = ED.etapes;
+  if(e.target.id === "ed-dep"){ if(e.target.checked){ if(!(E[0] && E[0].home)){ E.unshift({p: HOME, home: true}); if(E[1] && !E[1].m) E[1].m = "terre"; } } else if(E[0] && E[0].home){ E.shift(); if(E[0]) delete E[0].m; } }
+  else { if(e.target.checked){ if(!(E.length > 1 && E[E.length - 1].home)) E.push({p: HOME, home: true, m: "terre"}); } else if(E.length > 1 && E[E.length - 1].home) E.pop(); }
+  ED.open = null; renderEditor();
+});
+$("#ed-body").addEventListener("input", e => {
+  if(e.target.id !== "ed-q") return;
+  const q = norm(e.target.value.trim());
+  $("#ed-res").innerHTML = q ? M.pays.filter(p => norm(p.n).includes(q)).sort((a, b) => (norm(a.n).startsWith(q) ? 0 : 1) - (norm(b.n).startsWith(q) ? 0 : 1) || a.n.localeCompare(b.n, "fr")).slice(0, 8)
+    .map(p => `<button data-add="${p.id}">${flag(p.iso)} ${esc(p.n)}</button>`).join("") : "";
+});
+$("#ed-body").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b || b.closest(".pf")) return; grab(); const E = ED.etapes;
+  if(b.dataset.nodep){ E.shift(); if(E[0]) delete E[0].m; renderEditor(); return; }
+  if(b.dataset.noret){ E.pop(); renderEditor(); return; }
+  if(b.dataset.add){ const np = {p: b.dataset.add, m: E.length ? "terre" : undefined}, ret = E.length > 1 && E[E.length - 1].home ? E.pop() : null, prev = E[E.length - 1];
+    if(prev && prev.p === np.p && BY[np.p]){ const q = proj(C(prev)), bb = BY[np.p].b; np.c = unproj(q[0] + (bb[2] - bb[0]) * .2, q[1] + (bb[3] - bb[1]) * .2); }
+    E.push(np); if(ret) E.push(ret); renderEditor(); const q = $("#ed-q"); q.focus({preventScroll: true}); const pb = $("#editor .pb"); pb.scrollTop = Math.max(0, q.offsetTop - pb.clientHeight / 2); return; }
+  if(b.dataset.mode){ E[+b.dataset.i].m = b.dataset.mode; const v = ED.view; renderEditor(); return; }
+  if(b.dataset.mz !== undefined){ const f = +b.dataset.mz; if(!f) ED.view = null; else { ED.view.w /= f; ED.view.h /= f; } drawMini(); return; }
+  if(b.dataset.col !== undefined){ ED.couleur = b.dataset.col || null; const v = ED.view; renderEditor(); ED.view = v; drawMini(); return; }
+  if(b.dataset.pv){ const i = +b.dataset.pv; E[i].prevu = !E[i].prevu; if(!E[i].prevu) delete E[i].prevu; renderEditor(); return; }
+  if(b.dataset.up){ const i = +b.dataset.up; if(i > 0){ [E[i - 1], E[i]] = [E[i], E[i - 1]]; ED.open = null; } renderEditor(); return; }
+  if(b.dataset.rm){ E.splice(+b.dataset.rm, 1); ED.open = null; renderEditor(); return; }
+  if(b.dataset.av){ const i = +b.dataset.av; ED.open = ED.open === i ? null : i; PF["st" + i] = [...(E[i].avec || PF.trip || [])]; renderEditor(); return; }
+  if(b.dataset.avok){ const i = +b.dataset.avok; E[i].avec = [...(PF["st" + i] || [])]; ED.open = null; renderEditor(); return; }
+  if(b.dataset.avreset){ const i = +b.dataset.avreset; delete E[i].avec; ED.open = null; renderEditor(); return; }
+  if(b.dataset.unplace){ delete E[+b.dataset.unplace].c; delete E[+b.dataset.unplace].v; const v = ED.view; renderEditor(); ED.view = v; drawMini(); return; }
+  if(b.dataset.place){ startPlacing(+b.dataset.place); return; }
+  if(b.id === "ed-cancel"){ $("#editor").hidden = true; return; }
+  if(b.id === "ed-del"){ if(!ED.confirm){ ED.confirm = true; renderEditor(); return; }
+    ST.trips = ST.trips.filter(t => t.id !== ED.id); ST.del.push(ED.id); save(); $("#editor").hidden = true; if(selTrip === ED.id) closeTrip(); setTrips(); renderStats(); return; }
+  if(b.id === "ed-save"){
+    if(!ED.nom.trim()){ $("#ed-msg").textContent = "Donne un nom au voyage."; $("#ed-nom").focus(); return; }
+    if(E.length < 2){ $("#ed-msg").textContent = "Ajoute au moins deux étapes."; return; }
+    const an = parseInt(ED.an, 10);
+    const t = Object.assign({}, ED.orig || {}, {id: ED.id || "u" + uid(), nom: ED.nom.trim(), an: an || "", periode: ED.orig && ED.orig.periode && String(ED.orig.periode).includes(String(an)) ? ED.orig.periode : (an || ""), avec: [...(PF.trip || [])], couleur: ED.couleur || undefined, etapes: E.map((e, i) => { const x = Object.assign({}, e); if(!i) delete x.m; return x; }), edited: true});
+    delete t.brouillon;
+    const i = ST.trips.findIndex(x => x.id === t.id); if(i < 0) ST.trips.push(t); else ST.trips[i] = t;
+    E.filter(e => !e.prevu).forEach(e => { if(st(e.p) !== "v"){ if((base[e.p] || "") === "v") delete over[e.p]; else over[e.p] = "v"; } });
+    save(); $("#editor").hidden = true; setTrips(); paint(); renderStats();
+    if(!$("#v-trips").hidden) renderTrips();
+  }
+});
+/* placer une étape à la main sur la carte */
+function startPlacing(i){
+  placing = i; $("#editor").hidden = true; show("map"); $("#tsheet").hidden = true;
+  const e = ED.etapes[i], b = BY[e.p] ? BY[e.p].b : null; if(b) fitBox([b[0] - 60, b[1] - 60, b[2] + 60, b[3] + 60], 20);
+  $("#placebar").hidden = false; $("#placebar span").textContent = `Touche la carte là où était l'étape (${BY[e.p] ? BY[e.p].n : e.p})`;
+}
+function endPlacing(c){
+  if(placing !== null && c){ ED.etapes[placing].c = c; }
+  placing = null; $("#placebar").hidden = true; renderEditor(); openPanel("editor"); drawMini();
+}
+$("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
+
+/* ---------- onglets ---------- */
+const APPV = "20 (15 déc.)"; /* même numéro que VERSION dans sw.js */
+const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
+function show(v){
+  $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.v === v)));
+  ["map", "list", "trips", "stats"].forEach(n => $("#v-" + n).hidden = n !== v);
+  if(v !== "map"){ $("#sheet").hidden = true; $("#tsheet").hidden = true; }
+  if(v === "list") renderList();
+  if(v === "trips") renderTrips();
+  if(v === "map" && selTrip) $("#tsheet").hidden = false;
+  if(v === "map"){ size(); apply(); if(sel) openSheet(sel); }
+}
+document.querySelector("nav").onclick = e => { const b = e.target.closest("button"); if(b) show(b.dataset.v); };
+function goMap(id){ show("map"); if(selTrip) closeTrip(); select(id); fitBox(BY[id].b, 60); }
+
+/* ---------- liste ---------- */
+let filt = "all", openRow = null;
+$("#chips").onclick = e => { const b = e.target.closest("button"); if(!b) return; filt = b.dataset.f; $("#chips").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); renderList(); };
+$("#q").oninput = renderList;
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function rowHtml(p){
+  const s = st(p.id), o = openRow === p.id, par = p.s && BY[p.s] ? BY[p.s].n : "";
+  return `<li class="${o ? "open" : ""}${p.t ? "" : " terr"}"><div class="row"><button class="main" data-row="${p.id}" aria-expanded="${o}"><span class="f">${flag(p.iso)}</span><span class="nm">${esc(p.n)}${p.t ? "" : `<small>${par ? "Territoire · " + esc(par) : "Territoire"}</small>`}</span></button><button class="pill ${s}" data-row="${p.id}">${LABEL[s]}<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button class="go" data-go="${p.id}" aria-label="Voir ${esc(p.n)} sur la carte"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></button></div>${o ? `<div class="seg rowseg">${["v", "p", ""].map(x => `<button data-set="${x}" data-id="${p.id}" aria-pressed="${x === s}">${LABEL[x]}</button>`).join("")}</div>${p.id === HOME ? "" : `<button class="addsej" data-sej="${p.id}">Séjours : ${sejOf(p.id).length ? sejOf(p.id).map(x => x.an || "?").join(", ") : "aucun"} · noter un séjour</button>`}` : ""}</li>`;
+}
+function renderList(){
+  const q = norm($("#q").value.trim());
+  const items = M.pays.filter(p => p.id !== "ATA").filter(p => {
+    const s = st(p.id);
+    if(filt === "v" && s !== "v") return false; if(filt === "p" && s !== "p") return false; if(filt === "n" && s) return false;
+    if(!ST.opt.terr && !p.t && !q) return false;
+    return !q || norm(p.n).includes(q);
+  }).sort((a, b) => a.n.localeCompare(b.n, "fr"));
+  if(!items.length){ $("#list").innerHTML = `<p class="empty">Aucun pays ne correspond.</p>`; return; }
+  $("#list").innerHTML = CORDER.map(c => {
+    const L = items.filter(p => p.c === c && p.t), T = items.filter(p => p.c === c && !p.t); if(!L.length && !T.length) return "";
+    return `<h3>${CONT[c]}<span>${L.length} pays${T.length ? ` · ${T.length} terr.` : ""}</span></h3>${L.length ? `<ul class="rows">${L.map(rowHtml).join("")}</ul>` : ""}${T.length ? `<p class="tsub">Territoires</p><ul class="rows">${T.map(rowHtml).join("")}</ul>` : ""}`;
+  }).join("");
+}
+$("#list").onclick = e => {
+  const c = e.target.closest("[data-row]"), g = e.target.closest("[data-go]");
+  const set = e.target.closest("[data-set]");
+  if(set){ setStatus(set.dataset.id, set.dataset.set); return; }
+  const sj = e.target.closest("[data-sej]"); if(sj){ sel = sj.dataset.sej; sejForm = true; PF.sej = []; openSheet(sel); setTimeout(() => { const a = $("#sf-an"); if(a) a.focus(); }, 80); return; }
+  if(c){ openRow = openRow === c.dataset.row ? null : c.dataset.row; renderList(); }
+  else if(g) goMap(g.dataset.go);
+};
+
+/* ---------- bilan ---------- */
+const CCOL = {eu: "#7cb342", as: "#2f80c4", af: "#e8a33a", na: "#d65a42", sa: "#8e5cc4", oc: "#13a89e", an: "#9fb3c8"};
+function rnd(seed){ let x = seed; return () => (x = (x * 16807) % 2147483647) / 2147483647; }
+function mountains(n){
+  const r = rnd(7), back = [], mid = [];
+  for(let x = -20, i = 0; x <= 320; x += 24, i++) back.push([x, i % 2 ? 150 + r() * 20 : 112 + r() * 26]);
+  for(let x = -30, i = 0; x <= 330; x += 34, i++) mid.push([x, i % 2 ? 206 + r() * 18 : 166 + r() * 22]);
+  const pk = back.filter((q, i) => i % 2 === 0 && q[0] > 4 && q[0] < 296);
+  const flags = [];
+  for(let i = 0; i < Math.min(n, 40); i++){ const q = pk[i % pk.length], dx = Math.floor(i / pk.length) * 7 - 3; flags.push(`<path d="M${q[0] + dx} ${q[1] + 2}v-14" stroke="#eef2f6" stroke-width="1.2"/><path d="M${q[0] + dx} ${q[1] - 12}l8 2.5-8 2.5z" fill="#e0475b"/>`); }
+  const poly = (L, h) => `M-40 300L${L.map(q => q.join(" ")).join("L")}L340 300Z`;
+  const caps = mid.filter((q, i) => i % 2 === 0).map(q => `<path d="M${q[0] - 11} ${q[1] + 12}L${q[0]} ${q[1]}L${q[0] + 12} ${q[1] + 13}L${q[0] + 4} ${q[1] + 9}L${q[0] - 3} ${q[1] + 14}Z" fill="#f4f7fa" opacity=".9"/>`).join("");
+  return `<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9c8e2"/><stop offset="1" stop-color="#e4edf4"/></linearGradient>
+    <linearGradient id="fr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eef2f6"/><stop offset=".5" stop-color="#d6dee7"/><stop offset=".5" stop-color="#5e6d80"/><stop offset="1" stop-color="#4a586a"/></linearGradient></defs>
+    <rect width="300" height="300" fill="url(#sky)"/><circle cx="28" cy="30" r="58" fill="#fff" opacity=".45"/>
+    <path d="${poly(back)}" fill="#9fb0c4"/>${flags.join("")}<path d="${poly(mid)}" fill="#7a8ca2"/>${caps}
+    <path d="M118 300L214 108L330 300Z" fill="url(#fr)"/><path d="M214 108L196 146L206 140L214 152L222 138L232 146Z" fill="#fff"/>
+    <path d="M214 110v-34" stroke="#fff" stroke-width="2.5"/><path d="M214 77l30 10-30 10z" fill="#e0475b"/>
+    <path d="M-40 300L30 238L84 262L140 230L200 270L260 246L340 300Z" fill="#3d4a5b"/></svg>`;
+}
+function contMap(on){
+  /* la Russie est coupée à l'Oural (60° E) : Europe à gauche, Asie à droite, comme Polarsteps */
+  const xu = (60 + 180) / 360 * M.w, P = M.pays.filter(p => p.id !== "ATA");
+  const part = (p, c, clip) => `<path data-c="${c}" d="${p.d}"${clip ? ` clip-path="url(#${clip})"` : ""} fill="${on.includes(c) ? CCOL[c] : "var(--cnone)"}" stroke="${on.includes(c) ? CCOL[c] : "var(--cnone2)"}" stroke-width="1.2"/>`;
+  const all = []; P.forEach(p => { if(p.id === "RUS"){ all.push(["eu", part(p, "eu", "ru-w")]); all.push(["as", part(p, "as", "ru-e")]); } else all.push([p.c, part(p, p.c)]); });
+  return `<svg class="cmap" viewBox="${B[0]} ${B[1] + 60} ${B[2] - B[0]} ${B[3] - B[1] - 60}" aria-label="Continents visités"><defs><filter id="wc" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="3" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -1.1 .75" result="w"/><feComposite in="w" in2="SourceGraphic" operator="in" result="m"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="m"/></feMerge></filter>
+    <clipPath id="ru-w"><rect x="${M.w / 2}" y="0" width="${xu - M.w / 2}" height="${M.h}"/></clipPath><clipPath id="ru-e"><rect x="${xu}" y="0" width="${M.w - xu}" height="${M.h}"/><rect x="0" y="0" width="${M.w / 2}" height="${M.h}"/></clipPath></defs>
+    <g>${all.filter(x => !on.includes(x[0])).map(x => x[1]).join("")}</g><g filter="url(#wc)">${all.filter(x => on.includes(x[0])).map(x => x[1]).join("")}</g></svg>`;
+}
+const yearsOf = id => sejOf(id).map(x => x.an).filter(Boolean);
+function renderStats(){
+  const C = M.pays.filter(p => p.t), VA = C.filter(p => st(p.id) === "v"), V = VA, P = C.filter(p => st(p.id) === "p");
+  const terrV = M.pays.filter(p => !p.t && st(p.id) === "v");
+  const on = CORDER.filter(c => c !== "an" && VA.some(p => p.c === c));
+  const conts = CORDER.filter(c => c !== "an").map(c => { const all = C.filter(p => p.c === c), v = all.filter(p => st(p.id) === "v").length; return {c, all: all.length, v}; });
+  const pct = Math.round(VA.length / C.length * 100);
+  const TI = TRIPS.map(tripInfo), land = TI.reduce((a, x) => a + x.land, 0);
+  /* compagnons, depuis les séjours */
+  const ppl = {};
+  [...V, ...terrV].filter(p => p.id !== HOME).forEach(p => sejOf(p.id).forEach(x => (x.avec || []).forEach(n => (ppl[n] = ppl[n] || new Set()).add(p.id))));
+  const fb = p => `<button data-${p.id !== HOME && !sejOf(p.id).length ? "sejgo" : "go"}="${p.id}" aria-label="${esc(p.n)}"><span class="fl">${p.iso ? `<img src="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/flags/1x1/${p.iso.toLowerCase()}.svg" alt="" loading="lazy" data-e="${flag(p.iso)}" onerror="this.outerHTML='<span>'+this.dataset.e+'</span>'">` : ""}</span></button>`;
+  const fs = ST.opt.fsort || "date", last = p => { const Y = yearsOf(p.id).map(Number).filter(Boolean); return Y.length ? Math.min(...Y) : 0; } /* année de la première visite */, az = (a, b) => a.n.localeCompare(b.n, "fr");
+  const flagsL = [...V, ...terrV].sort(fs === "az" ? az : fs === "cont" ? ((a, b) => CORDER.indexOf(a.c) - CORDER.indexOf(b.c) || az(a, b)) : ((a, b) => (last(b) - last(a)) || az(a, b)));
+  let flagsHtml;
+  if(fs === "cont") flagsHtml = CORDER.map(c => { const L = flagsL.filter(p => p.c === c); return L.length ? `<p class="fgroup">${CONT[c]}</p><div class="flags">${L.map(fb).join("")}</div>` : ""; }).join("");
+  else if(fs === "date"){ const groups = []; flagsL.forEach(p => { const y = last(p) || "Sans date"; if(!groups.length || groups[groups.length - 1].y !== y) groups.push({y, L: []}); groups[groups.length - 1].L.push(p); });
+    flagsHtml = groups.map(g => `<p class="fgroup">${g.y === "Sans date" ? "Sans date <span>· touche un drapeau pour noter l'année</span>" : g.y}<em>${g.L.length} pays</em></p><div class="flags">${g.L.map(fb).join("")}</div>`).join(""); }
+  else flagsHtml = `<div class="flags">${flagsL.map(fb).join("")}</div>`;
+  $("#stats").innerHTML = `
+  <div class="bigh"><span class="lb">Pays visités</span><span class="n">${V.length}</span><span class="sb">sur ${C.length} · ${pct} % du monde · ${on.length} continent${on.length > 1 ? "s" : ""} sur 6</span>
+    <div class="stk">${conts.filter(x => x.v).map(x => `<i style="flex:${x.v};background:${CCOL[x.c]}"></i>`).join("")}<i style="flex:${C.length - V.length};background:transparent"></i></div>
+    <div class="lg">${conts.filter(x => x.v).map(x => `<span style="--c:${CCOL[x.c]}">${CONT[x.c]} ${x.v}</span>`).join("")}</div></div>
+  <div class="tiles">
+    <button data-tab="trips"><b>${land}</b><span>frontières franchies par la terre</span></button>
+    <button data-tab="trips"><b>${TRIPS.length}</b><span>grand${TRIPS.length > 1 ? "s" : ""} voyage${TRIPS.length > 1 ? "s" : ""}</span></button>
+    <button data-prevus="1"><b>${P.length}</b><span>pays prévu${P.length > 1 ? "s" : ""}</span></button>
+  </div>
+  <h2 class="sec">Continents<span class="secsub">${on.length} sur 6</span></h2>
+  <div class="scard">${contMap(on)}
+  <div class="clegend">${conts.map(x => `<button data-cont="${x.c}" class="${on.includes(x.c) ? "on" : ""}"><i style="${on.includes(x.c) ? `background:${CCOL[x.c]}` : ""}"></i><span>${CONT[x.c]}<small>${x.v ? `${x.v} / ${x.all} pays` : "pas encore"}</small><span class="lb"><i style="width:${x.all ? x.v / x.all * 100 : 0}%;background:${CCOL[x.c]}"></i></span></span></button>`).join("")}</div></div>
+  <h2 class="sec">Drapeaux collectés</h2>
+  <div class="chips fsort">${[["date", "Par date"], ["az", "A → Z"], ["cont", "Par continent"]].map(([k, l]) => `<button data-fsort="${k}" aria-pressed="${fs === k}">${l}</button>`).join("")}</div>
+  <div class="scard">${flagsHtml}</div>
+  ${Object.keys(ppl).length ? `<h2 class="sec">Compagnons de route</h2><div class="ppl">${Object.entries(ppl).sort((a, b) => b[1].size - a[1].size).map(([n, S]) => `<button data-person="${esc(n)}">${esc(n)} <em>${S.size} pays</em></button>`).join("")}</div>` : ""}
+  <p class="foot">${C.length} pays comptés : les 193 membres de l'ONU, plus le Vatican, la Palestine, le Kosovo et Taïwan. Les territoires (Hong Kong, Groenland…) ont leur drapeau mais ne comptent pas dans le total.</p>`;
+}
+$("#stats").onclick = e => {
+  const sg = e.target.closest("[data-sejgo]"); if(sg){ goMap(sg.dataset.sejgo); sejForm = true; PF.sej = []; renderSej(sg.dataset.sejgo); return; }
+  const g = e.target.closest("[data-go]"); if(g){ goMap(g.dataset.go); return; }
+  const tb = e.target.closest("[data-tab]"); if(tb){ show(tb.dataset.tab); return; }
+  if(e.target.closest("[data-prevus]")){ openDetail("prevus"); return; }
+  const fsb = e.target.closest("[data-fsort]"); if(fsb){ ST.opt.fsort = fsb.dataset.fsort; save(); const y = $("#v-stats").scrollTop; renderStats(); $("#v-stats").scrollTop = y; return; }
+  const ct = e.target.closest("[data-cont],[data-c]"); if(ct){ openDetail("cont", ct.dataset.cont || ct.dataset.c); return; }
+  const pe = e.target.closest("[data-person]"); if(pe){ openDetail("person", pe.dataset.person); return; }
+};
+/* page de détail : un continent ou une personne */
+function dRow(p, extra){ const L = sejOf(p.id), ys = [...new Set(L.map(x => x.an).filter(Boolean))].join(", ");
+  return `<li><button data-dgo="${p.id}"><span class="f">${flag(p.iso)}</span><span class="nm">${esc(p.n)}${p.t ? "" : " <em>territoire</em>"}<small>${extra != null ? extra : esc(ys || (st(p.id) === "v" && p.id !== HOME ? "année à préciser" : ""))}</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></li>`; }
+function openDetail(kind, key){
+  let title = "", body = "";
+  if(kind === "prevus"){
+    const P = M.pays.filter(p => st(p.id) === "p").sort((a, b) => a.n.localeCompare(b.n, "fr"));
+    title = "Pays prévus"; body = P.length ? `<ul class="drows">${P.map(p => dRow(p, CONT[p.c])).join("")}</ul>` : `<p class="empty">Aucun pays prévu pour l'instant.</p>`;
+  } else if(kind === "cont"){
+    const all = M.pays.filter(p => p.c === key && p.id !== "ATA"), C = all.filter(p => p.t), V = C.filter(p => st(p.id) === "v"), P = C.filter(p => st(p.id) === "p"), N = C.filter(p => !st(p.id)), T = all.filter(p => !p.t && st(p.id) === "v");
+    const az = (a, b) => a.n.localeCompare(b.n, "fr");
+    title = CONT[key];
+    body = `<div class="dhead" style="--cc:${CCOL[key]}"><b>${V.length}</b><span>pays visités sur ${C.length}</span><div class="t"><i style="width:${C.length ? V.length / C.length * 100 : 0}%"></i></div></div>
+      ${V.length ? `<h3>Visités<span>${V.length}</span></h3><ul class="drows">${V.sort(az).map(p => dRow(p)).join("")}</ul>` : `<p class="empty">Aucun pays visité pour l'instant.</p>`}
+      ${T.length ? `<h3>Territoires visités<span>${T.length}</span></h3><ul class="drows">${T.sort(az).map(p => dRow(p)).join("")}</ul>` : ""}
+      ${P.length ? `<h3>Prévus<span>${P.length}</span></h3><ul class="drows">${P.sort(az).map(p => dRow(p, "prévu")).join("")}</ul>` : ""}
+      ${N.length ? `<details class="dmore"><summary>Pas encore visités (${N.length})</summary><ul class="drows">${N.sort(az).map(p => dRow(p, "")).join("")}</ul></details>` : ""}`;
+  } else {
+    const L = M.pays.filter(p => sejOf(p.id).some(x => (x.avec || []).includes(key)));
+    const ly = p => Math.max(0, ...sejOf(p.id).filter(x => (x.avec || []).includes(key)).map(x => +x.an || 0));
+    const trips = TRIPS.filter(t => (t.avec || []).includes(key) || t.etapes.some(e => (e.avec || []).includes(key)));
+    title = key;
+    body = `<div class="dhead"><b>${L.length}</b><span>pays ensemble</span></div>
+      ${trips.length ? `<h3>Grands voyages<span>${trips.length}</span></h3><div class="ppl">${trips.map(t => `<button data-dtrip="${t.id}" style="border-left:5px solid ${tColor(t)}">${esc(t.nom)} <em>${esc(tYear(t))}</em></button>`).join("")}</div>` : ""}
+      <h3>Pays<span>${L.length}</span></h3><ul class="drows">${L.sort((a, b) => ly(b) - ly(a) || a.n.localeCompare(b.n, "fr")).map(p => dRow(p, [...new Set(sejOf(p.id).filter(x => (x.avec || []).includes(key)).map(x => x.an).filter(Boolean))].join(", "))).join("")}</ul>`;
+  }
+  $("#det-t").textContent = title; $("#det-body").innerHTML = body; openPanel("detail");
+}
+$("#det-body").addEventListener("click", e => {
+  const g = e.target.closest("[data-dgo]"); if(g){ $("#detail").hidden = true; goMap(g.dataset.dgo); return; }
+  const t = e.target.closest("[data-dtrip]"); if(t){ $("#detail").hidden = true; show("map"); openTrip(t.dataset.dtrip); }
+});
+
+/* ---------- réglages ---------- */
+/* ---------- sauvegarde ---------- */
+function backupData(){
+  const ids = s => M.pays.filter(p => st(p.id) === s).map(p => p.id).join(",");
+  return {app: "mes-pays-du-monde", version: 1, date: new Date().toISOString(), v: ids("v"), p: ids("p"), sej: ST.sej, trips: ST.trips, del: ST.del, opt: ST.opt, homeMig: ST.homeMig || 0};
+}
+function code(){ return "CARTE2:" + btoa(unescape(encodeURIComponent(JSON.stringify(backupData())))); }
+/* mises à niveau des données : rejouées au démarrage ET après chaque restauration,
+   pour qu'une ancienne sauvegarde fonctionne avec la dernière version de l'appli */
+function migrate(){
+  if(!Array.isArray(ST.trips)) ST.trips = [];
+  ST.trips.forEach(t => { if(!Array.isArray(t.etapes)) t.etapes = []; if(!Array.isArray(t.avec)) t.avec = t.avec ? [t.avec] : []; });
+  Object.keys(ST.sej || {}).forEach(k => { if(!Array.isArray(ST.sej[k])) delete ST.sej[k]; else ST.sej[k].forEach(x => { if(!x.id) x.id = uid(); if(!Array.isArray(x.avec)) x.avec = x.avec ? [x.avec] : []; }); });
+  if(!ST.homeMig){ /* v1 : les voyages qui partaient de France (et Europe, 4L, tour du monde) partent de chez moi */
+    ST.trips.forEach(t => { const E = t.etapes; if(!E.length) return;
+      if(E[0].p === HOME){ E[0] = {p: HOME, home: true}; }
+      else if(/europe|4l|tour du monde/i.test(t.nom || "")){ E.unshift({p: HOME, home: true}); if(!E[1].m) E[1].m = "terre"; }
+      t.edited = true; });
+    ST.homeMig = 1; }
+  if((ST.homeMig || 0) < 2){ /* v2 : retour à Paris = chez moi ; prénom écrit « Eléonore » */
+    ST.trips.forEach(t => { const E = t.etapes, L = E[E.length - 1];
+      if(E.length > 1 && L.p === HOME && !L.home && (!L.c || /paris/i.test(L.v || ""))) E[E.length - 1] = Object.assign({m: L.m, prevu: L.prevu}, {p: HOME, home: true}); });
+    const fix = A => Array.isArray(A) ? A.map(n => n === "Éléonore" ? "Eléonore" : n) : A;
+    ST.trips.forEach(t => { t.avec = fix(t.avec); t.etapes.forEach(e => { if(e.avec) e.avec = fix(e.avec); }); });
+    Object.values(ST.sej || {}).forEach(L => L.forEach(x => { x.avec = fix(x.avec); }));
+    ST.homeMig = 2; }
+  save();
+}
+function applyData(data){
+  const S = {}; (data.v || "").split(",").filter(Boolean).forEach(id => S[id] = "v"); (data.p || "").split(",").filter(Boolean).forEach(id => S[id] = "p");
+  over = {}; M.pays.forEach(p => { const s = S[p.id] || ""; if((base[p.id] || "") !== s) over[p.id] = s; });
+  if(data.sej) ST.sej = data.sej; if(data.trips) ST.trips = data.trips; if(data.del) ST.del = data.del;
+  if(data.opt) ST.opt = Object.assign(ST.opt, data.opt); ST.homeMig = data.homeMig || 0;
+  migrate(); setTrips(); paint(); renderStats(); if(!$("#v-list").hidden) renderList();
+}
+const fdate = t => new Date(t).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"});
+const daysSince = t => Math.floor((Date.now() - t) / 864e5);
+function markSaved(){ ST.lastBackup = Date.now(); ST.snooze = 0; save(); backupBar(); if(!$("#settings").hidden) renderSettings(); }
+async function saveFile(){
+  const d = backupData(), name = `mes-pays-${d.date.slice(0, 10)}.json`, txt = JSON.stringify(d, null, 1), blob = new Blob([txt], {type: "application/json"});
+  let file = null; try{ file = new File([blob], name, {type: "application/json"}); }catch(e){}
+  if(file && navigator.canShare && navigator.canShare({files: [file]})){
+    try{ await navigator.share({files: [file], title: "Sauvegarde Mes pays du monde"}); markSaved(); return "ok"; }
+    catch(e){ if(e && e.name === "AbortError") return "annule"; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000); markSaved(); return "ok";
+}
+const hasData = () => Object.keys(over).length || Object.keys(ST.sej || {}).length || (ST.trips || []).some(t => t.edited);
+function backupBar(){
+  const bar = $("#bkbar"); if(!bar) return;
+  const due = hasData() && (!ST.lastBackup || daysSince(ST.lastBackup) >= 14) && !(ST.snooze > Date.now());
+  bar.hidden = !due; if(!due) return;
+  $("#bkbar span").textContent = ST.lastBackup ? `Dernière sauvegarde il y a ${daysSince(ST.lastBackup)} jours.` : "Tes données ne sont pas encore sauvegardées.";
+}
+$("#bkbar").addEventListener("click", async e => {
+  if(e.target.id === "bkbar-save"){ const r = await saveFile(); if(r === "annule") return; }
+  if(e.target.id === "bkbar-later"){ ST.snooze = Date.now() + 3 * 864e5; save(); backupBar(); }
+});
+function sw(id, on, label, sub){ return `<label class="switch"><input type="checkbox" id="${id}"${on ? " checked" : ""}><span class="tr" aria-hidden="true"></span>${label}${sub ? `<small>${sub}</small>` : ""}</label>`; }
+function renderSettings(){
+  $("#set-body").innerHTML = `
+  <h3>Affichage</h3>
+  ${sw("o-terr", ST.opt.terr, "Territoires dans la liste", "Groenland, Hong Kong, Polynésie…")}
+  ${sw("o-routes", ST.opt.routes, "Tracés des voyages sur la carte", "")}
+  <h3>Personnes<span>${people().length}</span></h3>
+  ${people().length ? `<ul class="plist">${people().map(n => `<li><input class="pin" data-old="${esc(n)}" value="${esc(n)}" aria-label="Nom de ${esc(n)}" autocapitalize="words"><span>${countOf(n)} pays</span></li>`).join("")}</ul><p class="foot" style="margin-top:6px">Modifie un nom pour le corriger partout. Efface-le pour retirer la personne.</p>` : `<p class="empty">Personne pour l'instant : ajoute des compagnons dans un séjour ou un voyage.</p>`}
+  <h3>Sauvegarde</h3>
+  <div class="box">
+    <p class="bkstate ${ST.lastBackup && daysSince(ST.lastBackup) < 14 ? "ok" : "late"}">${ST.lastBackup ? `Dernière sauvegarde : ${fdate(ST.lastBackup)}${daysSince(ST.lastBackup) ? ` (il y a ${daysSince(ST.lastBackup)} jour${daysSince(ST.lastBackup) > 1 ? "s" : ""})` : " (aujourd'hui)"}` : "Aucune sauvegarde pour l'instant."}</p>
+    <p>Tout ce que tu notes (pays, séjours, voyages) n'est enregistré que dans ce téléphone. Une sauvegarde le met à l'abri dans un fichier.</p>
+    <button class="btn wide" id="bk-file">Enregistrer une sauvegarde</button>
+    <p class="hint2">Dans le menu qui s'ouvre, choisis « Enregistrer dans Fichiers », puis iCloud Drive. Un rappel s'affiche si ta dernière sauvegarde a plus de 14 jours.</p>
+    <label class="btn alt wide filebtn">Restaurer depuis un fichier<input type="file" id="bk-filein" accept=".json,application/json"></label>
+    <div id="bk-confirm"></div>
+    <div class="msg" id="bk-msg" role="status"></div>
+    <details class="dmore"><summary>Autre méthode : code à copier</summary>
+      <p>Tu peux aussi copier ce code dans Notes ou l'envoyer à Claude.</p>
+      <textarea id="bk-out" readonly>${esc(code())}</textarea>
+      <button class="btn" id="bk-copy">Copier le code</button>
+      <p style="margin-top:16px">Pour restaurer, colle un code ci-dessous.</p>
+      <textarea id="bk-in" placeholder="CARTE2:…"></textarea>
+      <button class="btn alt" id="bk-imp">Importer le code</button>
+    </details>
+  </div>
+  <p class="foot">Version de l'appli : ${APPV}</p>`;
+}
+function countOf(n){ return M.pays.filter(p => sejOf(p.id).some(x => (x.avec || []).includes(n))).length; }
+function renamePerson(old, nu){
+  nu = nu.trim(); const fix = L => { if(!Array.isArray(L)) return L; const r = []; L.forEach(x => { const y = x === old ? nu : x; if(y && !r.includes(y)) r.push(y); }); return r; };
+  Object.values(ST.sej).forEach(L => L.forEach(x => { x.avec = fix(x.avec || []); }));
+  (ST.trips || []).forEach(t => { t.avec = fix(t.avec || []); t.etapes.forEach(e => { if(e.avec) e.avec = fix(e.avec); }); t.edited = true; });
+  save(); setTrips(); renderStats(); renderSettings();
+}
+function openPanel(id){ document.querySelector("main").scrollTop = 0; $("#" + id).hidden = false; $("#" + id).querySelector(".pb").scrollTop = 0; }
+$("#gear").onclick = () => { renderSettings(); openPanel("settings"); };
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("#" + b.dataset.close).hidden = true);
+let pending = null;
+function askRestore(d){
+  pending = d; const nv = (d.v || "").split(",").filter(Boolean).length, nt = (d.trips || []).length;
+  $("#bk-confirm").innerHTML = `<div class="confirm"><p>Remplacer tes données actuelles par cette sauvegarde${d.date ? ` du ${fdate(d.date)}` : ""} ? Elle contient ${nv} pays visités et ${nt} voyage${nt > 1 ? "s" : ""}.</p><div class="frow"><button class="btn" id="bk-yes">Remplacer</button><button class="btn alt" id="bk-no">Annuler</button></div></div>`;
+  $("#bk-confirm").scrollIntoView({block: "nearest"});
+}
+$("#set-body").addEventListener("change", e => {
+  if(e.target.id === "bk-filein"){ const f = e.target.files && e.target.files[0]; if(!f) return; const r = new FileReader();
+    r.onload = () => { let d = null; try{ d = JSON.parse(r.result); }catch(err){} e.target.value = "";
+      if(!d || (d.app !== "mes-pays-du-monde" && d.v === undefined)){ $("#bk-msg").textContent = "Ce fichier n'est pas une sauvegarde de la carte."; return; }
+      askRestore(d); };
+    r.readAsText(f); return; }
+  if(e.target.classList.contains("pin")){ const o = e.target.dataset.old, n = e.target.value; if(n.trim() !== o) renamePerson(o, n); return; }
+  if(e.target.id === "o-terr"){ ST.opt.terr = e.target.checked; save(); renderList(); }
+  if(e.target.id === "o-routes"){ ST.opt.routes = e.target.checked; save(); svg.classList.toggle("noroutes", !ST.opt.routes); }
+});
+$("#set-body").addEventListener("click", e => {
+  const pb = e.target.closest("[data-p]"); if(pb){ setPal(pb.dataset.p); renderSettings(); return; }
+  if(e.target.id === "bk-copy"){
+    const ta = $("#bk-out");
+    const ok = () => $("#bk-msg").textContent = "Code copié.";
+    const ko = () => { ta.focus(); ta.select(); $("#bk-msg").textContent = "Le code est sélectionné : touche « Copier »."; };
+    try{ navigator.clipboard.writeText(ta.value).then(ok, ko); }catch(err){ ko(); }
+  }
+  if(e.target.id === "bk-file"){ saveFile().then(r => { if(r === "ok") $("#bk-msg").textContent = "Sauvegarde faite."; }); return; }
+  if(e.target.id === "bk-yes" && pending){ applyData(pending); pending = null; markSaved(); $("#bk-confirm").innerHTML = ""; $("#bk-msg").textContent = "Données restaurées."; return; }
+  if(e.target.id === "bk-no"){ pending = null; $("#bk-confirm").innerHTML = ""; return; }
+  if(e.target.id === "bk-imp"){
+    const v = $("#bk-in").value.trim(); let data = null;
+    const m1 = v.match(/^CARTE1:V=([A-Z0-9,]*);P=([A-Z0-9,]*)$/);
+    try{ if(v.startsWith("CARTE2:")) data = JSON.parse(decodeURIComponent(escape(atob(v.slice(7))))); }catch(err){}
+    if(m1) data = {v: m1[1], p: m1[2]};
+    if(!data){ $("#bk-msg").textContent = "Ce code n'est pas reconnu. Il doit commencer par CARTE2: (ou CARTE1:)."; return; }
+    askRestore(data);
+  }
+});
+
+/* ---------- démarrage ---------- */
+async function start(){
+  load();
+  const [m, b] = await Promise.all([
+    fetch("monde.json").then(r => r.json()),
+    fetch("mes-pays.json", {cache: "no-cache"}).then(r => r.json()).catch(() => ({}))
+  ]);
+  M = m; M.pays.forEach(p => BY[p.id] = p);
+  const vis = M.pays.filter(p => p.id !== "ATA"); B = [0, Math.min(...vis.map(p => p.b[1])) - 20, M.w, Math.max(...vis.map(p => p.b[3])) + 20];
+  (b.visites || []).forEach(id => base[id] = "v"); (b.prevus || []).forEach(id => base[id] = "p");
+  HOME = b.chez_moi || "FRA";
+  /* la liste de départ (fichier) est fusionnée une fois par version ; ensuite tout se modifie dans l'appli */
+  const ver = b.version || 1;
+  if(!Array.isArray(ST.trips)) ST.trips = [];
+  if(ver > (ST.seed || 0)){
+    (b.voyages || []).forEach(t => { if(ST.del.includes(t.id)) return; const i = ST.trips.findIndex(x => x.id === t.id); if(i < 0) ST.trips.push(t); else if(!ST.trips[i].edited) ST.trips[i] = t; });
+    Object.entries(b.sejours || {}).forEach(([pid, L]) => L.forEach((x, n) => { const id = `f-${pid}-${x.an || ""}-${n}`; if(ST.del.includes(id)) return; const A = ST.sej[pid] = ST.sej[pid] || []; if(!A.some(y => y.id === id)) A.push(Object.assign({}, x, {id})); }));
+    ST.seed = ver; save();
+  }
+  migrate();
+  TRIPS = ST.trips.filter(t => t.etapes && t.etapes.length > 1);
+  svg.classList.toggle("noroutes", !ST.opt.routes);
+  build(); size(); paint(); renderStats(); fitMine(false);
+  backupBar(); try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
+  setTimeout(() => { const h = $("#hint"); if(h) h.style.opacity = 0; }, 3500);
+  setTimeout(() => { const h = $("#hint"); if(h) h.remove(); }, 4200);
+}
+document.querySelector("main").addEventListener("scroll", e => { e.currentTarget.scrollTop = 0; });
+new ResizeObserver(() => { if(M && !$("#v-map").hidden){ size(); apply(); } }).observe(svg);
+start().catch(err => { $("#v-map").innerHTML = `<p class="empty" style="padding:24px">La carte n'a pas pu se charger. Vérifie ta connexion puis rouvre la page.</p>`; console.error(err); });
+if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
