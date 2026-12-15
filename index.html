@@ -1098,7 +1098,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "23 (15 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "24 (15 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1279,6 +1279,12 @@ function migrate(){
     ST.trips.forEach(t => { t.avec = fix(t.avec); t.etapes.forEach(e => { if(e.avec) e.avec = fix(e.avec); }); });
     Object.values(ST.sej || {}).forEach(L => L.forEach(x => { x.avec = fix(x.avec); }));
     ST.homeMig = 2; }
+  /* à chaque démarrage et après chaque restauration : un pays avec au moins un séjour (noté à la main
+     ou étape faite d'un voyage) compte comme visité, et chez moi aussi */
+  const mk = id => { if(!id || !BY[id] || st(id) === "v") return; if((base[id] || "") === "v") delete over[id]; else over[id] = "v"; };
+  mk(HOME);
+  Object.entries(ST.sej || {}).forEach(([id, L]) => { if(L && L.length) mk(id); });
+  (ST.trips || []).forEach(t => (t.etapes || []).forEach(e => { if(!e.prevu && !e.home) mk(e.p); }));
   save();
 }
 function applyData(data){
