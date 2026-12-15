@@ -493,7 +493,7 @@ body:not([data-v]) #sub{display:flex}
 .fr2 .b{font-weight:700}
 .via{font-size:11.5px;font-weight:700;line-height:1.1;text-align:right}
 /* Réglages : même fenêtre que les autres applis voyage (modèle : Stats) */
-#settings{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 48px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+#settings{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;flex-direction:row;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 48px) 16px calc(env(safe-area-inset-bottom) + 16px)}
 #settings[hidden]{display:none}
 #settings .mcard{position:relative;background:var(--surface);border-radius:18px;width:min(460px,100%);max-height:100%;padding:18px;overflow-y:auto;-webkit-overflow-scrolling:touch;font:16px/1.5 -apple-system,system-ui,"Helvetica Neue",sans-serif;box-sizing:border-box}
 #settings .ph{display:block;border:0;padding:0}
@@ -514,6 +514,17 @@ body:not([data-v]) #sub{display:flex}
 .fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
 .fold>:not(summary){margin:0 14px 12px}
 html.dim,html.dim body{background:color-mix(in srgb,var(--paper) 55%,#000)}
+/* sauvegarde : même présentation que Repères */
+#settings .setlinks{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+#settings .setlinks button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font:600 16px/1.35 -apple-system,system-ui,"Helvetica Neue",sans-serif;color:var(--ink)}
+#settings .setlinks small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+#settings .setlinks svg{width:22px;height:22px;stroke:var(--turq);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#settings .bks{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+#settings .eyebrow{font-size:12.5px;letter-spacing:.02em;color:var(--muted);font-weight:700}
+#settings .bks textarea{width:100%;box-sizing:border-box;min-height:0;font:12px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px;word-break:break-all;resize:none}
+#settings .bks .btn{margin:0}
+#settings .msg:empty{display:none}
+#settings p{margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -1104,7 +1115,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "26 (15 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "27 (15 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1302,7 +1313,7 @@ function applyData(data){
 }
 const fdate = t => new Date(t).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"});
 const daysSince = t => Math.floor((Date.now() - t) / 864e5);
-function markSaved(){ ST.lastBackup = Date.now(); ST.snooze = 0; save(); backupBar(); if(!$("#settings").hidden) renderSettings(); }
+function markSaved(){ ST.lastBackup = Date.now(); ST.snooze = 0; save(); backupBar(); if(!$("#settings").hidden){ const m = $("#bk-msg") ? $("#bk-msg").textContent : ""; setView === "bk" ? renderBackup() : renderSettings(); if(m && $("#bk-msg")) $("#bk-msg").textContent = m; } }
 async function saveFile(){
   const d = backupData(), name = `mes-pays-${d.date.slice(0, 10)}.json`, txt = JSON.stringify(d, null, 1), blob = new Blob([txt], {type: "application/json"});
   let file = null; try{ file = new File([blob], name, {type: "application/json"}); }catch(e){}
@@ -1325,32 +1336,38 @@ $("#bkbar").addEventListener("click", async e => {
   if(e.target.id === "bkbar-later"){ ST.snooze = Date.now() + 3 * 864e5; save(); backupBar(); }
 });
 function sw(id, on, label, sub){ return `<label class="switch"><input type="checkbox" id="${id}"${on ? " checked" : ""}><span class="tr" aria-hidden="true"></span>${label}${sub ? `<small>${sub}</small>` : ""}</label>`; }
+let setView = "main";
 function renderSettings(){
+  setView = "main"; $("#set-t").textContent = "Réglages"; $("#settings .x").setAttribute("aria-label", "Fermer");
   $("#set-body").innerHTML = `
   <h3>Affichage</h3>
   ${sw("o-terr", ST.opt.terr, "Territoires dans la liste", "Groenland, Hong Kong, Polynésie…")}
   ${sw("o-routes", ST.opt.routes, "Tracés des voyages sur la carte", "")}
   <details class="fold"><summary>Personnes<span>${people().length}</span></summary>
   ${people().length ? `<ul class="plist">${people().map(n => `<li><input class="pin" data-old="${esc(n)}" value="${esc(n)}" aria-label="Nom de ${esc(n)}" autocapitalize="words"><span>${countOf(n)} pays</span></li>`).join("")}</ul><p class="foot" style="margin-top:6px">Modifie un nom pour le corriger partout. Efface-le pour retirer la personne.</p>` : `<p class="empty">Personne pour l'instant : ajoute des compagnons dans un séjour ou un voyage.</p>`}</details>
-  <h3>Sauvegarde</h3>
-  <div class="box">
-    <p class="bkstate ${ST.lastBackup && daysSince(ST.lastBackup) < 14 ? "ok" : "late"}">${ST.lastBackup ? `Dernière sauvegarde : ${fdate(ST.lastBackup)}${daysSince(ST.lastBackup) ? ` (il y a ${daysSince(ST.lastBackup)} jour${daysSince(ST.lastBackup) > 1 ? "s" : ""})` : " (aujourd'hui)"}` : "Aucune sauvegarde pour l'instant."}</p>
-    <p>Tout ce que tu notes (pays, séjours, voyages) n'est enregistré que dans ce téléphone. Une sauvegarde le met à l'abri dans un fichier.</p>
-    <button class="btn wide" id="bk-file">Enregistrer une sauvegarde</button>
-    <p class="hint2">Dans le menu qui s'ouvre, choisis « Enregistrer dans Fichiers », puis iCloud Drive. Un rappel s'affiche si ta dernière sauvegarde a plus de 14 jours.</p>
-    <label class="btn alt wide filebtn">Restaurer depuis un fichier<input type="file" id="bk-filein" accept=".json,application/json"></label>
-    <div id="bk-confirm"></div>
-    <div class="msg" id="bk-msg" role="status"></div>
-    <details class="dmore"><summary>Autre méthode : code à copier</summary>
-      <p>Tu peux aussi copier ce code dans Notes ou l'envoyer à Claude.</p>
-      <textarea id="bk-out" readonly>${esc(code())}</textarea>
-      <button class="btn" id="bk-copy">Copier le code</button>
-      <p style="margin-top:16px">Pour restaurer, colle un code ci-dessous.</p>
-      <textarea id="bk-in" placeholder="CARTE2:…"></textarea>
-      <button class="btn alt" id="bk-imp">Importer le code</button>
-    </details>
+  <div class="setlinks">
+    <button id="open-bk"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span>Sauvegarde<small>${ST.lastBackup ? `Dernière : ${fdate(ST.lastBackup)}${daysSince(ST.lastBackup) ? ` (il y a ${daysSince(ST.lastBackup)} jour${daysSince(ST.lastBackup) > 1 ? "s" : ""})` : " (aujourd'hui)"}` : "Exporter ou importer tes pays et voyages"}</small></span></button>
   </div>
   <p class="foot">Version de l'appli : ${APPV}</p>`;
+}
+function renderBackup(){
+  setView = "bk"; $("#set-t").textContent = "Sauvegarde"; $("#settings .x").setAttribute("aria-label", "Revenir aux réglages");
+  const nv = M.pays.filter(p => st(p.id) === "v").length, nt = (ST.trips || []).length;
+  $("#set-body").innerHTML = `
+  <p>Tes pays, séjours et voyages sont enregistrés sur cet appareil, pour cette adresse. Pour les transférer vers une autre version de l'appli ou un autre téléphone, copie ton code de sauvegarde puis colle-le dans « Importer » de l'autre côté.</p>
+  <p class="bkstate ${ST.lastBackup && daysSince(ST.lastBackup) < 14 ? "ok" : "late"}">${ST.lastBackup ? `Dernière sauvegarde : ${fdate(ST.lastBackup)}${daysSince(ST.lastBackup) ? ` (il y a ${daysSince(ST.lastBackup)} jour${daysSince(ST.lastBackup) > 1 ? "s" : ""})` : " (aujourd'hui)"}` : "Aucune sauvegarde pour l'instant."}</p>
+  <div class="bks"><span class="eyebrow">Exporter (${nv} pays visités, ${nt} voyage${nt > 1 ? "s" : ""})</span>
+    <textarea id="bk-out" readonly rows="4">${esc(code())}</textarea>
+    <button class="btn wide" id="bk-copy">Copier le code</button>
+    <button class="btn alt wide" id="bk-file">Enregistrer dans un fichier</button></div>
+  <div class="bks"><span class="eyebrow">Importer</span>
+    <textarea id="bk-in" rows="4" placeholder="Colle ici un code qui commence par CARTE2:"></textarea>
+    <button class="btn alt wide" id="bk-imp">Importer mes données</button>
+    <label class="btn alt wide filebtn">Importer depuis un fichier<input type="file" id="bk-filein" accept=".json,application/json"></label>
+    <div id="bk-confirm"></div>
+    <p class="msg" id="bk-msg" role="status"></p>
+    <p>L'import remplace tes données actuelles (une confirmation est demandée avant). Un rappel s'affiche si ta dernière sauvegarde a plus de 14 jours.</p></div>`;
+  $("#settings .mcard").scrollTop = 0;
 }
 function countOf(n){ return M.pays.filter(p => sejOf(p.id).some(x => (x.avec || []).includes(n))).length; }
 function renamePerson(old, nu){
@@ -1364,6 +1381,7 @@ $("#gear").onclick = () => { renderSettings(); openPanel("settings"); };
 /* la fenêtre des réglages est posée directement sur la page (comme dans Stats) et assombrit aussi le haut de l'écran */
 document.body.appendChild($("#settings"));
 new MutationObserver(() => document.documentElement.classList.toggle("dim", !$("#settings").hidden)).observe($("#settings"), {attributes: true, attributeFilter: ["hidden"]});
+$("#settings .x").addEventListener("click", e => { if(setView === "bk"){ e.stopImmediatePropagation(); renderSettings(); } }, true);
 $("#settings").addEventListener("click", e => { if(e.target.id === "settings") $("#settings").hidden = true; });
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("#" + b.dataset.close).hidden = true);
 let pending = null;
@@ -1390,9 +1408,10 @@ $("#set-body").addEventListener("change", e => {
 });
 $("#set-body").addEventListener("click", e => {
   const pb = e.target.closest("[data-p]"); if(pb){ setPal(pb.dataset.p); renderSettings(); return; }
+  if(e.target.closest("#open-bk")){ renderBackup(); return; }
   if(e.target.id === "bk-copy"){
     const ta = $("#bk-out");
-    const ok = () => $("#bk-msg").textContent = "Code copié.";
+    const ok = () => { $("#bk-msg").textContent = "Code copié : colle-le dans Notes ou envoie-le-toi."; markSaved(); };
     const ko = () => { ta.focus(); ta.select(); $("#bk-msg").textContent = "Le code est sélectionné : touche « Copier »."; };
     try{ navigator.clipboard.writeText(ta.value).then(ok, ko); }catch(err){ ko(); }
   }
