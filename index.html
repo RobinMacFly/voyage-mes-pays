@@ -492,16 +492,21 @@ body:not([data-v]) #sub{display:flex}
 .fr2 .ar{color:var(--muted);margin:0 2px}
 .fr2 .b{font-weight:700}
 .via{font-size:11.5px;font-weight:700;line-height:1.1;text-align:right}
-/* Réglages : même fenêtre que l'appli Stats (carte centrée sur fond assombri) */
-#settings{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+/* Réglages : même fenêtre que les autres applis voyage (modèle : Stats) */
+#settings{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 48px) 16px calc(env(safe-area-inset-bottom) + 16px)}
 #settings[hidden]{display:none}
-#settings .mcard{background:var(--surface);border-radius:18px;width:min(460px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
-#settings .ph{border:0;padding:18px 12px 2px 18px}
-#settings .ph h2{font-size:26px;font-weight:800}
-#settings .x{width:32px;height:32px;min-height:32px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:20px;line-height:1;display:grid;place-items:center;padding:0}
-#settings .pb{padding:4px 18px 18px}
+#settings .mcard{position:relative;background:var(--surface);border-radius:18px;width:min(460px,100%);max-height:100%;padding:18px;overflow-y:auto;-webkit-overflow-scrolling:touch;font:16px/1.5 -apple-system,system-ui,"Helvetica Neue",sans-serif;box-sizing:border-box}
+#settings .ph{display:block;border:0;padding:0}
+#settings .ph h2{font:700 21px/1.25 -apple-system,system-ui,"Helvetica Neue",sans-serif;margin:0 0 12px;padding-right:40px}
+#settings .x{position:absolute;top:12px;right:12px;width:32px;height:32px;min-height:32px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:20px;line-height:1;display:grid;place-items:center;padding:0}
+#settings .pb{padding:0;overflow:visible;flex:none}
 #settings .pb>*{max-width:none}
-.fold{border:1px solid var(--line);border-radius:12px;margin:18px 0 6px;background:var(--surface)}
+#settings h3,#settings .fold>summary{font:700 17px/1.3 -apple-system,system-ui,"Helvetica Neue",sans-serif;color:var(--ink);margin:16px 0 8px}
+#settings .pb>h3:first-child{margin-top:0}
+#settings .fold>summary{margin:0}
+#settings p,#settings .foot,#settings .box p{font-size:13px}
+#settings .foot{margin-top:16px}
+.fold{border:1px solid var(--line);border-radius:12px;margin:16px 0 6px;background:var(--surface)}
 .fold>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:800;font-size:17px;cursor:pointer}
 .fold>summary::-webkit-details-marker{display:none}
 .fold>summary span{margin-left:auto;color:var(--muted);font-weight:600;font-size:15px}
@@ -1098,7 +1103,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "24 (15 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "25 (15 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
