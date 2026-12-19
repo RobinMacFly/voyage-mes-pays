@@ -1160,7 +1160,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "31 (19 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "32 (19 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1253,7 +1253,10 @@ function renderStats(){
   const PL = Object.entries(ppl).map(([n, S]) => {
     const Y = [...S].flatMap(id => sejOf(id).filter(x => (x.avec || []).includes(n)).map(x => Number(x.an))).filter(Boolean);
     const t = TRIPS.filter(tr => (tr.avec || []).includes(n) || (tr.etapes || []).some(e => (e.avec || []).includes(n))).length;
-    return {n, S, t, y0: Y.length ? Math.min(...Y) : 0, y1: Y.length ? Math.max(...Y) : 0};
+    /* drapeaux triés par date : le séjour le plus récent avec cette personne en premier */
+    const yr = id => Math.max(0, ...sejOf(id).filter(x => (x.avec || []).includes(n)).map(x => Number(x.an) || 0));
+    const F = [...S].sort((a, b) => yr(b) - yr(a) || (BY[a] ? BY[a].n : "").localeCompare(BY[b] ? BY[b].n : "", "fr"));
+    return {n, S, F, t, y0: Y.length ? Math.min(...Y) : 0, y1: Y.length ? Math.max(...Y) : 0};
   }).sort((a, b) => b.S.size - a.S.size || a.n.localeCompare(b.n, "fr"));
   const fb = p => `<button data-${p.id !== HOME && !sejOf(p.id).length ? "sejgo" : "go"}="${p.id}" aria-label="${esc(p.n)}"><span class="fl">${p.iso ? `<img src="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/flags/1x1/${p.iso.toLowerCase()}.svg" alt="" loading="lazy" data-e="${flag(p.iso)}" onerror="this.outerHTML='<span>'+this.dataset.e+'</span>'">` : ""}</span></button>`;
   const fs = ST.opt.fsort || "date", last = p => { const Y = yearsOf(p.id).map(Number).filter(Boolean); return Y.length ? Math.min(...Y) : 0; } /* année de la première visite */, az = (a, b) => a.n.localeCompare(b.n, "fr");
@@ -1280,7 +1283,7 @@ function renderStats(){
   <div class="scard">${flagsHtml}</div>
   ${PL.length ? `<h2 class="sec">Compagnons de route<span class="secsub">${PL.length} personne${PL.length > 1 ? "s" : ""}</span></h2>
   <div class="scard"><p class="pcap">Pays visités ensemble</p><div class="pbars">${PL.slice(0, 8).map(x => `<button data-person="${esc(x.n)}"><span class="pn">${esc(x.n)}</span><span class="pt"><i style="width:${Math.max(4, x.S.size / PL[0].S.size * 100)}%"></i></span><span class="pv">${x.S.size}</span></button>`).join("")}</div></div>
-  <div class="scard prows">${PL.map(x => `<button data-person="${esc(x.n)}"><span class="pn">${esc(x.n)}</span><span class="pm">${x.S.size} pays${x.t ? ` · ${x.t} voyage${x.t > 1 ? "s" : ""}` : ""}${x.y0 ? ` · ${x.y0 === x.y1 ? x.y0 : `${x.y0} – ${x.y1}`}` : ""}</span><span class="pfl">${[...x.S].slice(0, 14).map(id => BY[id] && BY[id].iso ? flag(BY[id].iso) : "").join("")}${x.S.size > 14 ? `<em>+${x.S.size - 14}</em>` : ""}</span></button>`).join("")}</div>` : ""}
+  <div class="scard prows">${PL.map(x => `<button data-person="${esc(x.n)}"><span class="pn">${esc(x.n)}</span><span class="pm">${x.S.size} pays${x.t ? ` · ${x.t} voyage${x.t > 1 ? "s" : ""}` : ""}${x.y0 ? ` · ${x.y0 === x.y1 ? x.y0 : `${x.y0} – ${x.y1}`}` : ""}</span><span class="pfl">${x.F.slice(0, 14).map(id => BY[id] && BY[id].iso ? flag(BY[id].iso) : "").join("")}${x.S.size > 14 ? `<em>+${x.S.size - 14}</em>` : ""}</span></button>`).join("")}</div>` : ""}
   <p class="foot">${C.length} pays comptés : les 193 membres de l'ONU, plus le Vatican, la Palestine, le Kosovo et Taïwan. Les territoires (Hong Kong, Groenland…) ont leur drapeau mais ne comptent pas dans le total.</p>`;
 }
 $("#stats").onclick = e => {
