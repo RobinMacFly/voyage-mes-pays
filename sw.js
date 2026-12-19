@@ -2,7 +2,7 @@
    Numéro de version : à augmenter à chaque mise à jour, en même temps que APPV dans index.html.
    Page et listes de pays : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
    Fond de carte, icônes, polices : cache d'abord. */
-const VERSION = "32";
+const VERSION = "33";
 const CACHE = "carte-v" + VERSION;
 const SHELL = ["./", "index.html", "monde.json", "mes-pays.json", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "globe-nuit.jpg"];
 self.addEventListener("install", e => {

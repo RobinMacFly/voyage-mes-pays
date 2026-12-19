@@ -755,8 +755,10 @@ function segPath(E, P, i){
   return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
 }
 const DASH = {air: "7 6", sea: "1 6", unk: "2 5", land: ""};
-const TCOLS = ["#d7263d", "#1b98e0", "#7b2cbf", "#2a9d8f", "#f2b705", "#1f2d3d", "#ffffff", "#e76f51", "#4a7c59"];
-const tColor = t => t.couleur || TCOLS[Math.max(0, TRIPS.indexOf(t)) % TCOLS.length];
+/* couleurs des tracés : aucune ne doit se confondre avec les pays visités (sarcelle) ni avec le fond blanc */
+const TCOLS = ["#d7263d", "#1b98e0", "#7b2cbf", "#f2b705", "#1f2d3d", "#e76f51", "#c2185b", "#ff7f11", "#5d4037"];
+const OLDCOL = {"#2a9d8f": "#c2185b", "#ffffff": "#ff7f11", "#4a7c59": "#5d4037"};
+const tColor = t => (t.couleur && (OLDCOL[t.couleur] || t.couleur)) || TCOLS[Math.max(0, TRIPS.indexOf(t)) % TCOLS.length];
 /* le point est-il sur la terre ? (pour n'afficher en pointillés que la partie en mer d'un trajet en bateau) */
 /* contours des pays décodés depuis le fond de carte (indépendant de l'affichage) */
 const RINGS = {};
@@ -1032,7 +1034,7 @@ const mk = m => ({land: "terre", air: "avion", sea: "bateau"})[kind(m)] || "";
 const PIN = `<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>`;
 function openEditor(id){
   const t = id && TRIPS.find(x => x.id === id);
-  ED = t ? {id: t.id, nom: t.nom, an: tYear(t), couleur: t.couleur || null, etapes: t.etapes.map(e => Object.assign({}, e)), orig: t, confirm: false, open: null, view: null}
+  ED = t ? {id: t.id, nom: t.nom, an: tYear(t), couleur: t.couleur ? (OLDCOL[t.couleur] || t.couleur) : null, etapes: t.etapes.map(e => Object.assign({}, e)), orig: t, confirm: false, open: null, view: null}
          : {id: null, nom: "", an: "", couleur: null, etapes: [{p: HOME, home: true}], confirm: false, open: null, view: null};
   PF.trip = t ? [...(t.avec || [])] : [];
   renderEditor(); openPanel("editor"); drawMini();
@@ -1082,7 +1084,7 @@ function drawMini(){
   m.setAttribute("viewBox", `${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`); ED.s = s;
   const inView = p => !(p.b[2] < x0 || p.b[0] > x0 + vw || p.b[3] < y0 || p.b[1] > y0 + vh);
   const land = M.pays.filter(inView).map(p => `<path class="${st(p.id) === "v" || E.some(e => e.p === p.id && !e.prevu) ? "v" : ""}" d="${p.d}"/>`).join("");
-  const P = E.map(e => proj(C(e))), col = ED.couleur || "var(--route)";
+  const P = E.map(e => proj(C(e))), col = ED.couleur ? (OLDCOL[ED.couleur] || ED.couleur) : (ED.orig ? tColor(ED.orig) : TCOLS[TRIPS.length % TCOLS.length]);
   const segs = segsSvg(E, P).replace(/data-dash="([^"]*)"/g, (_, d) => `stroke-dasharray="${d.split(" ").map(x => (x * s).toFixed(2)).join(" ")}"`);
   const dots = P.map((q, i) => E[i].home ? `<g class="mhome"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(11 * s).toFixed(2)}"/><path transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${s.toFixed(4)})" d="M-5.5 0.5L0 -5L5.5 0.5M-3.8 -0.8V5H3.8V-0.8"/></g>` : `<g class="mpt" data-si="${i}"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(11 * s).toFixed(2)}"/><text x="${q[0].toFixed(1)}" y="${(q[1] + 4 * s).toFixed(1)}" font-size="${(11 * s).toFixed(2)}">${i + 1}</text></g>`).join("");
   m.innerHTML = `<rect x="${x0}" y="${y0}" width="${vw}" height="${vh}" class="msea"/><g class="mland" stroke-width="${(0.8 * s).toFixed(3)}">${land}</g><g class="mroute" style="stroke:${col}" stroke-width="${(2.6 * s).toFixed(3)}">${segs}</g><g stroke-width="${(2 * s).toFixed(3)}">${dots}</g>`;
@@ -1160,7 +1162,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "32 (19 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "33 (19 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
