@@ -563,7 +563,7 @@ html.dim,html.dim body{background:color-mix(in srgb,var(--paper) 55%,#000)}
           <button data-f="all" aria-pressed="true">Tous</button>
           <button data-f="v" aria-pressed="false">Visités</button>
           <button data-f="p" aria-pressed="false">Prévus</button>
-          <button data-f="n" aria-pressed="false">Pas encore</button>
+          <button data-f="n" aria-pressed="false">À découvrir</button>
         </div>
         <div class="chips cchips" id="cchips">
           <button data-c="all" aria-pressed="true">Monde</button>
@@ -593,7 +593,7 @@ html.dim,html.dim body{background:color-mix(in srgb,var(--paper) 55%,#000)}
       <div class="seg" id="sh-seg">
         <button data-s="v" aria-pressed="false">Visité</button>
         <button data-s="p" aria-pressed="false">Prévu</button>
-        <button data-s="" aria-pressed="false">Pas encore</button>
+        <button data-s="" aria-pressed="false">À découvrir</button>
       </div>
     </div>
     <div class="sheet tsheet" id="tsheet" hidden role="dialog" aria-labelledby="ts-name">
@@ -631,7 +631,7 @@ const NS = "http://www.w3.org/2000/svg";
 const KEY = "carte-pays-v1";
 const CONT = {eu:"Europe", as:"Asie", af:"Afrique", na:"Amérique du Nord", sa:"Amérique du Sud", oc:"Océanie", an:"Antarctique"};
 const CORDER = ["eu","as","af","na","sa","oc","an"];
-const LABEL = {v:"Visité", p:"Prévu", "":"Pas encore"};
+const LABEL = {v:"Visité", p:"Prévu", "":"À découvrir"};
 let M = null, BY = {}, base = {}, over = {};
 let HOME = "FRA", TRIPS = [], selTrip = null;
 /* projection Equal Earth, identique à celle du fond de carte */
@@ -1135,7 +1135,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "29 (19 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "30 (19 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1243,7 +1243,7 @@ function renderStats(){
   </div>
   <h2 class="sec">Continents<span class="secsub">${on.length} sur 6</span></h2>
   <div class="scard">${contMap(on)}
-  <div class="clegend">${conts.map(x => `<button data-cont="${x.c}" class="${on.includes(x.c) ? "on" : ""}"><i style="${on.includes(x.c) ? `background:${CCOL[x.c]}` : ""}"></i><span>${CONT[x.c]}<small>${x.v ? `${x.v} / ${x.all} pays` : "pas encore"}</small><span class="lb"><i style="width:${x.all ? x.v / x.all * 100 : 0}%;background:${CCOL[x.c]}"></i></span></span></button>`).join("")}</div></div>
+  <div class="clegend">${conts.map(x => `<button data-cont="${x.c}" class="${on.includes(x.c) ? "on" : ""}"><i style="${on.includes(x.c) ? `background:${CCOL[x.c]}` : ""}"></i><span>${CONT[x.c]}<small>${x.v ? `${x.v} / ${x.all} pays` : "à découvrir"}</small><span class="lb"><i style="width:${x.all ? x.v / x.all * 100 : 0}%;background:${CCOL[x.c]}"></i></span></span></button>`).join("")}</div></div>
   <h2 class="sec">Drapeaux collectés</h2>
   <div class="chips fsort">${[["date", "Par date"], ["az", "A → Z"], ["cont", "Par continent"]].map(([k, l]) => `<button data-fsort="${k}" aria-pressed="${fs === k}">${l}</button>`).join("")}</div>
   <div class="scard">${flagsHtml}</div>
@@ -1275,7 +1275,7 @@ function openDetail(kind, key){
       ${V.length ? `<h3>Visités<span>${V.length}</span></h3><ul class="drows">${V.sort(az).map(p => dRow(p)).join("")}</ul>` : `<p class="empty">Aucun pays visité pour l'instant.</p>`}
       ${T.length ? `<h3>Territoires visités<span>${T.length}</span></h3><ul class="drows">${T.sort(az).map(p => dRow(p)).join("")}</ul>` : ""}
       ${P.length ? `<h3>Prévus<span>${P.length}</span></h3><ul class="drows">${P.sort(az).map(p => dRow(p, "prévu")).join("")}</ul>` : ""}
-      ${N.length ? `<details class="dmore"><summary>Pas encore visités (${N.length})</summary><ul class="drows">${N.sort(az).map(p => dRow(p, "")).join("")}</ul></details>` : ""}`;
+      ${N.length ? `<details class="dmore"><summary>À découvrir (${N.length})</summary><ul class="drows">${N.sort(az).map(p => dRow(p, "")).join("")}</ul></details>` : ""}`;
   } else {
     const L = M.pays.filter(p => sejOf(p.id).some(x => (x.avec || []).includes(key)));
     const ly = p => Math.max(0, ...sejOf(p.id).filter(x => (x.avec || []).includes(key)).map(x => +x.an || 0));
