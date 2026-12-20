@@ -1136,7 +1136,7 @@ function renderEditor0(){
     const av = e.avec ? e.avec.join(", ") || "seul" : "comme le voyage";
     if(e.home) return `<li class="step home"><span class="f hico"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6.5 9.5V20h11V9.5"/></svg></span><span class="nm">${esc(HOMEPT().v)}<small>chez moi · ${i ? "retour" : "départ"}</small></span><button class="ib" data-${i ? "noret" : "nodep"}="1" aria-label="Retirer">×</button></li>`;
     return `<li class="step"><span class="f">${BY[e.p] ? flag(BY[e.p].iso) : ""}</span><span class="nm">${esc(BY[e.p] ? BY[e.p].n : e.p)}${e.v ? ` · ${esc(e.v)}` : ""}
-      <small><button class="lk${e.an ? " own" : ""}" data-yr="${i}">${esc(String(e.an || ED.an || "année ?"))}</button> · <button class="lk" data-av="${i}">avec : ${esc(av)}</button>${e.c ? ` · point déplacé · <button class="lk" data-unplace="${i}">remettre au centre</button>` : ""}</small></span>
+      <small><button class="lk${e.an ? " own" : ""}" data-yr="${i}">${esc(String(e.an || ED.an || "année ?"))}</button> · <button class="lk" data-av="${i}">avec : ${esc(av)}</button> · <button class="lk" data-addpt="${i}">+ point</button>${e.c ? ` · point déplacé · <button class="lk" data-unplace="${i}">remettre au centre</button>` : ""}</small></span>
       <button class="pvb${e.prevu ? " on" : ""}" data-pv="${i}" aria-pressed="${!!e.prevu}">à venir</button><button class="ib" data-up="${i}" aria-label="Monter"${i && !E[i - 1].home ? "" : " disabled"}>↑</button><button class="ib" data-rm="${i}" aria-label="Retirer">×</button></li>
       ${ED.openY === i ? `<li class="avbox"><p>En quelle année dans ce pays ?</p><input id="st-an" type="number" inputmode="numeric" min="1950" max="2100" placeholder="${esc(String(ED.an || "2027"))}" value="${esc(String(e.an || ""))}">
         ${E.slice(i + 1).some(x => !x.home) ? `<label class="yrnext"><input type="checkbox" id="st-an-next" checked> aussi pour les pays suivants</label>` : ""}
@@ -1151,7 +1151,7 @@ function renderEditor0(){
   <h3>Étapes dans l'ordre<span>${E.length}</span></h3>
   <div class="homes">${sw("ed-dep", E.length && E[0].home, `Départ de chez moi (${esc(HOMEPT().v)})`, "")}${sw("ed-ret", E.length > 1 && E[E.length - 1].home, `Retour chez moi (${esc(HOMEPT().v)})`, "")}</div>
   <div class="mini" id="mini-wrap">${E.length ? `<svg id="mini" aria-label="Aperçu du tracé : fais glisser un point pour le déplacer"></svg><div class="mtools"><button class="ib" data-mz="1.6" aria-label="Zoomer">+</button><button class="ib" data-mz="0.625" aria-label="Dézoomer">−</button><button class="ib" data-mz="0" aria-label="Recadrer">⤢</button></div><p class="mhint">Fais glisser un point pour suivre ton vrai chemin.</p>` : `<p class="mhint">La carte du voyage apparaîtra ici dès le premier pays.</p>`}</div>
-  ${E.length ? `<ol class="steps">${E.map((e, i) => `${i ? (e.p !== E[i - 1].p ? `<li class="mrow"><span>Frontière</span><div class="mseg">${MBTN.map(([m, l]) => `<button data-mode="${m}" data-i="${i}" aria-pressed="${mk(e.m) === m}">${l}</button>`).join("")}</div></li>` : `<li class="mrow same"><span>même pays, pas de frontière</span></li>`) : ""}${step(e, i)}`).join("")}</ol>` : `<p class="empty" style="padding:8px 0">Ajoute les pays dans l'ordre où tu les as traversés. Un pays peut revenir plusieurs fois (par exemple Kazakhstan → Ouzbékistan → Kazakhstan).</p>`}
+  ${E.length ? `<ol class="steps">${E.map((e, i) => `${i ? (e.p !== E[i - 1].p ? `<li class="mrow"><span>Frontière</span><div class="mseg">${MBTN.map(([m, l]) => `<button data-mode="${m}" data-i="${i}" aria-pressed="${mk(e.m) === m}">${l}</button>`).join("")}</div></li>` : `<li class="mrow same"><span>même pays · point de passage</span></li>`) : ""}${step(e, i)}`).join("")}</ol>` : `<p class="empty" style="padding:8px 0">Ajoute les pays dans l'ordre où tu les as traversés. Un pays peut revenir plusieurs fois (par exemple Kazakhstan → Ouzbékistan → Kazakhstan).</p>`}
   <div class="picker"><input class="search" id="ed-q" type="search" placeholder="Ajouter un pays…" autocomplete="off"><div id="ed-res"></div></div>
   <div class="msg" id="ed-msg" role="status"></div>
   <div class="frow"><button class="btn" id="ed-save">Enregistrer</button><button class="btn alt" id="ed-cancel">Annuler</button></div>
@@ -1226,6 +1226,15 @@ $("#ed-body").addEventListener("click", e => {
   if(b.dataset.av){ const i = +b.dataset.av; ED.open = ED.open === i ? null : i; ED.openY = null; PF["st" + i] = [...(E[i].avec || PF.trip || [])]; renderEditor(); return; }
   if(b.dataset.avok){ const i = +b.dataset.avok; E[i].avec = [...(PF["st" + i] || [])]; ED.open = null; renderEditor(); return; }
   if(b.dataset.avreset){ const i = +b.dataset.avreset; delete E[i].avec; ED.open = null; renderEditor(); return; }
+  /* + point : un 2e point dans le même pays (pas de frontière), pour que le tracé suive le vrai chemin */
+  if(b.dataset.addpt){ const i = +b.dataset.addpt, e0 = E[i], c0 = C(e0), nx = E[i + 1] && !E[i + 1].home ? E[i + 1] : (E[i + 1] || null);
+    let c = [c0[0] + 1, c0[1] + 0.4];
+    if(nx){ const c1 = C(nx), d = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]) || 1, f = Math.min(0.35, 1.5 / d); c = [c0[0] + (c1[0] - c0[0]) * f, c0[1] + (c1[1] - c0[1]) * f]; }
+    const np = {p: e0.p, m: "terre", c: [Math.round(c[0] * 100) / 100, Math.round(c[1] * 100) / 100]};
+    ["an", "avec", "prevu"].forEach(k => { if(e0[k] !== undefined) np[k] = Array.isArray(e0[k]) ? [...e0[k]] : e0[k]; });
+    E.splice(i + 1, 0, np); ED.open = null; ED.openY = null; const v = ED.view; renderEditor(); ED.view = v; drawMini();
+    const w = $("#mini-wrap"); if(w){ w.classList.remove("away"); const h = w.querySelector(".mhint"); if(h) h.textContent = `Nouveau point en ${BY[e0.p] ? BY[e0.p].n : e0.p} : fais-le glisser à l'endroit voulu.`; }
+    return; }
   if(b.dataset.unplace){ delete E[+b.dataset.unplace].c; delete E[+b.dataset.unplace].v; const v = ED.view; renderEditor(); ED.view = v; drawMini(); return; }
   if(b.dataset.place){ startPlacing(+b.dataset.place); return; }
   if(b.id === "ed-cancel"){ $("#editor").hidden = true; return; }
@@ -1256,7 +1265,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "39 (20 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "40 (20 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
