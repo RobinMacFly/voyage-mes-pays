@@ -825,9 +825,9 @@ function segsSvg(E, P){
   for(let i = 1; i < E.length; i++){
     const k = kind(E[i].m), pv = E[i].prevu ? " prevu" : "";
     if(k === "sea" && Math.abs(C(E[i])[0] - C(E[i - 1])[0]) <= 180){ const r = seaSplit(P[i - 1], P[i]);
-      if(r.land) out += `<path class="land${pv}"${pv ? ` data-dash="5 6"` : ""} d="${r.land}"/>`;
+      if(r.land) out += `<path class="land${pv}" d="${r.land}"/>`;
       if(r.sea) out += `<path class="sea${pv}" data-dash="${DASH.sea}" d="${r.sea}"/>`; continue; }
-    const d = DASH[k] || (E[i].prevu ? "5 6" : "");
+    const d = DASH[k] || ""; /* à venir : même trait, juste plus clair */
     out += `<path class="${k}${pv}"${d ? ` data-dash="${d}"` : ""} d="${segPath(E, P, i)}"/>`;
   }
   return out;
@@ -1269,7 +1269,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "42 (20 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "43 (20 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
