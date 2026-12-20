@@ -566,6 +566,10 @@ html.dim,html.dim body{background:color-mix(in srgb,var(--paper) 55%,#000)}
 .yrnext{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin:8px 0 2px}
 .yrnext input{width:18px;height:18px;accent-color:var(--turq)}
 .tsort{margin:12px 0 2px}
+/* mini-carte qui s'efface en descendant : elle garde sa place dans la page, donc rien ne saute */
+.mini.away{position:relative;top:0}
+.step .nm small{text-align:left}
+.step .nm small .lk{text-align:left;display:inline}
 </style>
 </head>
 <body>
@@ -1079,7 +1083,17 @@ function dirty(){
   const a = document.activeElement; if(a && a.matches && a.matches("input:not([type=checkbox]),textarea") && !a.readOnly) return true;
   return [...document.querySelectorAll("#bk-in,.pfi,#q")].some(el => el.value && el.value.trim());
 }
-function renderEditor(){ const s = snapF($("#editor")); renderEditor0(); restF($("#editor"), s); }
+function renderEditor(){ const s = snapF($("#editor")), away = $("#mini-wrap") && $("#mini-wrap").classList.contains("away"); renderEditor0(); restF($("#editor"), s); if(away && $("#mini-wrap")) $("#mini-wrap").classList.add("away"); }
+/* mini-carte de l'éditeur : elle s'efface quand on descend (ou qu'on tape), revient quand on remonte */
+{ let lastY = 0;
+  const mw = () => $("#mini-wrap");
+  $("#ed-body").addEventListener("scroll", () => { const b = $("#ed-body"), y = b.scrollTop, w = mw(); if(!w) return;
+    if(y < 40) w.classList.remove("away");
+    else if(y > lastY + 6) w.classList.add("away");
+    else if(y < lastY - 12 && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("#ed-body") && document.activeElement.matches("input,textarea"))) w.classList.remove("away");
+    lastY = y; }, {passive: true});
+  $("#ed-body").addEventListener("focusin", e => { if(e.target.matches("input:not([type=checkbox]),textarea") && $("#ed-body").scrollTop > 40 && mw()) mw().classList.add("away"); });
+}
 function renderEditor0(){
   const E = ED.etapes, tav = (PF.trip || []).join(", ") || "seul";
   $("#ed-t").textContent = ED.id ? "Modifier le voyage" : "Nouveau voyage";
@@ -1207,7 +1221,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "35 (20 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "36 (20 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
