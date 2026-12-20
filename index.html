@@ -579,6 +579,16 @@ html.dim,html.dim body{background:color-mix(in srgb,var(--paper) 55%,#000)}
 .tmb{display:flex;flex-direction:column;gap:8px}
 .tmb .ib:disabled{opacity:.3}
 .tordr{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+/* éditeur de voyage : un trait de séparation entre deux pays, avec la frontière posée dessus ; boutons de droite plus petits */
+#ed-body .step{padding:8px 0;gap:6px}
+#ed-body .step .f{width:26px;font-size:22px}
+#ed-body .step .ib{width:30px;height:30px;min-width:30px;min-height:30px;padding:0;font-size:14px;border-radius:9px;flex:none}
+#ed-body .step .pvb{height:28px;min-height:28px;font-size:12px;padding:0 8px}
+#ed-body .mrow{padding:4px 0;gap:8px;justify-content:center}
+#ed-body .mrow::before,#ed-body .mrow::after{content:"";flex:1;min-width:10px;height:1px;background:var(--line)}
+#ed-body .mrow>span{width:auto;font-size:12px}
+#ed-body .mseg{flex:none;gap:4px}
+#ed-body .mseg button{flex:none;min-height:28px;height:28px;padding:0 11px;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -1246,7 +1256,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "38 (20 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "39 (20 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
