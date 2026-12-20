@@ -578,6 +578,7 @@ html.dim,html.dim body{background:color-mix(in srgb,var(--paper) 55%,#000)}
 .tmv .tcard{margin:0}
 .tmb{display:flex;flex-direction:column;gap:8px}
 .tmb .ib:disabled{opacity:.3}
+.tordr{display:flex;flex-direction:column;gap:8px;margin-top:16px}
 </style>
 </head>
 <body>
@@ -1035,26 +1036,37 @@ function closeTrip(){
 }
 $("#ts-x").onclick = closeTrip;
 $("#ts-body").addEventListener("click", e => { const b = e.target.closest("[data-edit]"); if(b) openEditor(b.dataset.edit); });
+let tEdit = false;
 function renderTrips(){
   /* ordre d'affichage choisi (par défaut : du plus récent au plus ancien) */
-  const ts = ST.opt.tsort || "new", yr = t => +tYear(t) || 0, cmpNew = (a, b) => yr(b) - yr(a) || tLast(b) - tLast(a);
+  const ts = ST.opt.tsort === "mine" ? "new" : (ST.opt.tsort || "new"), yr = t => +tYear(t) || 0, cmpNew = (a, b) => yr(b) - yr(a) || tLast(b) - tLast(a);
   const cmp = {new: (a, b) => yr(b) - yr(a) || tLast(b) - tLast(a), old: (a, b) => (yr(a) || 9999) - (yr(b) || 9999) || tLast(a) - tLast(b), az: (a, b) => a.nom.localeCompare(b.nom, "fr")}[ts] || (() => 0);
-  let L = [...TRIPS].sort((a, b) => (ts === "mine" ? cmpNew(a, b) : cmp(a, b)) || a.nom.localeCompare(b.nom, "fr"));
-  if(ts === "mine"){ const O = ST.opt.torder || [], pos = id => { const k = O.indexOf(id); return k < 0 ? 1e6 : k; }; L = L.map((t, k) => [t, k]).sort((a, b) => pos(a[0].id) - pos(b[0].id) || a[1] - b[1]).map(x => x[0]); }
-  const n = L.length;
+  let L = [...TRIPS].sort((a, b) => cmp(a, b) || a.nom.localeCompare(b.nom, "fr"));
+  /* ordre retouché à la main (seulement pour les tris par date) : les voyages retouchés gardent entre eux l'ordre choisi,
+     un nouveau voyage se place selon sa date ; « Plus anciens » utilise l'ordre inverse */
+  const dated = ts === "new" || ts === "old";
+  if(dated && (ST.opt.torder || []).length){ const O = ts === "new" ? ST.opt.torder : [...ST.opt.torder].reverse();
+    const slots = L.map((t, k) => O.includes(t.id) ? k : -1).filter(k => k >= 0), inO = O.map(id => L.find(t => t.id === id)).filter(Boolean);
+    slots.forEach((k, j) => { L[k] = inO[j]; }); }
+  if(!dated) tEdit = false;
+  const n = L.length, ed = tEdit && dated;
   const cards = L.map((t, k) => { const I = tripInfo(t), seq = [];
     t.etapes.forEach(e => { if(!seq.length || seq[seq.length - 1].p !== e.p) seq.push({p: e.p, pv: !!e.prevu}); });
     return `<button class="tcard" data-trip="${t.id}" style="border-left:6px solid ${tColor(t)}"><h4>${esc(t.nom)}${t.brouillon ? `<span class="badge">brouillon</span>` : ""}</h4><p>${esc([tPer(t), t.avec && t.avec.length ? "avec " + t.avec.join(", ") : ""].filter(Boolean).join(" · "))}</p>
       <div class="chain">${seq.map((x, i) => `${i ? "<i>›</i>" : ""}<span class="${x.pv ? "pv" : ""}">${BY[x.p] ? flag(BY[x.p].iso) : x.p}</span>`).join("")}</div>
-      <div class="tchips"><span><b>${I.countries.length}</b>pays</span><span><b>${I.land}</b>frontière${I.land > 1 ? "s" : ""} par la terre</span></div></button>`.replace(/^/, ts === "mine" ? `<div class="tmv">` : "") + (ts === "mine" ? `<div class="tmb"><button class="ib" data-tmv="${t.id}" data-d="-1" aria-label="Monter"${k ? "" : " disabled"}>↑</button><button class="ib" data-tmv="${t.id}" data-d="1" aria-label="Descendre"${k < n - 1 ? "" : " disabled"}>↓</button></div></div>` : ""); }).join("");
+      <div class="tchips"><span><b>${I.countries.length}</b>pays</span><span><b>${I.land}</b>frontière${I.land > 1 ? "s" : ""} par la terre</span></div></button>`.replace(/^/, ed ? `<div class="tmv">` : "") + (ed ? `<div class="tmb"><button class="ib" data-tmv="${t.id}" data-d="-1" aria-label="Monter"${k ? "" : " disabled"}>↑</button><button class="ib" data-tmv="${t.id}" data-d="1" aria-label="Descendre"${k < n - 1 ? "" : " disabled"}>↓</button></div></div>` : ""); }).join("");
   renderTrips.ids = L.map(t => t.id);
   $("#trips").innerHTML = `<button class="btn" id="new-trip">+ Nouveau voyage</button>
-    ${TRIPS.length > 1 ? `<div class="chips tsort">${[["new", "Récents"], ["old", "Anciens"], ["az", "A → Z"], ["mine", "Mon ordre"]].map(([k, l]) => `<button data-tsort="${k}" aria-pressed="${ts === k}">${l}</button>`).join("")}</div>` : ""}${cards || `<p class="empty">Aucun voyage pour l'instant.</p>`}
+    ${TRIPS.length > 1 ? `<div class="chips tsort">${[["new", "Plus récents"], ["old", "Plus anciens"], ["az", "A → Z"]].map(([k, l]) => `<button data-tsort="${k}" aria-pressed="${ts === k}">${l}</button>`).join("")}</div>` : ""}${cards || `<p class="empty">Aucun voyage pour l'instant.</p>`}
+    ${dated && n > 1 ? `<div class="tordr">${ed ? `<button class="btn" id="t-done">Terminé</button>${(ST.opt.torder || []).length ? `<button class="btn alt" id="t-reset">Revenir à l'ordre des dates</button>` : ""}` : `<button class="btn alt" id="t-edit">Modifier l'ordre</button>`}</div>` : ""}
     <p class="foot">Les tracés sont simplifiés : un point par pays (ou par grande ville si tu me la donnes). Pour chaque passage d'un pays à l'autre, tu indiques si c'était par la terre, en avion ou par la mer.</p>`;
 }
 $("#trips").onclick = e => { if(e.target.id === "new-trip"){ openEditor(null); return; }
-  const so = e.target.closest("[data-tsort]"); if(so){ if(so.dataset.tsort === "mine" && !(ST.opt.torder || []).length) ST.opt.torder = [...(renderTrips.ids || [])]; ST.opt.tsort = so.dataset.tsort; save(); renderTrips(); return; }
-  const mv = e.target.closest("[data-tmv]"); if(mv){ const O = [...(renderTrips.ids || [])], i = O.indexOf(mv.dataset.tmv), j = i + +mv.dataset.d; if(i >= 0 && j >= 0 && j < O.length){ [O[i], O[j]] = [O[j], O[i]]; ST.opt.torder = O; save(); renderTrips(); } return; } const c = e.target.closest("[data-trip]"); if(c){ show("map"); openTrip(c.dataset.trip); } };
+  const so = e.target.closest("[data-tsort]"); if(so){ ST.opt.tsort = so.dataset.tsort; save(); renderTrips(); return; }
+  if(e.target.id === "t-edit"){ tEdit = true; renderTrips(); return; }
+  if(e.target.id === "t-done"){ tEdit = false; renderTrips(); return; }
+  if(e.target.id === "t-reset"){ ST.opt.torder = []; tEdit = false; save(); renderTrips(); return; }
+  const mv = e.target.closest("[data-tmv]"); if(mv){ const O = [...(renderTrips.ids || [])], i = O.indexOf(mv.dataset.tmv), j = i + +mv.dataset.d; if(i >= 0 && j >= 0 && j < O.length){ [O[i], O[j]] = [O[j], O[i]]; ST.opt.torder = ST.opt.tsort === "old" ? O.reverse() : O; save(); renderTrips(); } return; } const c = e.target.closest("[data-trip]"); if(c){ show("map"); openTrip(c.dataset.trip); } };
 function setTrips(){
   TRIPS = (ST.trips || []).filter(t => t.etapes && t.etapes.length > 1);
   if($("#routes")){ $("#routes").innerHTML = routesSvg(); $("#hits").innerHTML = hitsSvg(); if(selTrip && !TRIPS.some(t => t.id === selTrip)) closeTrip(); detail(); }
@@ -1234,7 +1246,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "37 (20 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "38 (20 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
