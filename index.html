@@ -591,6 +591,7 @@ html.dim,html.dim body{background:color-mix(in srgb,var(--paper) 55%,#000)}
 #ed-body .mseg button{flex:none;min-height:28px;height:28px;padding:0 11px;font-size:12.5px}
 #ed-body .mrow.same{font-style:normal}
 #ed-body .mrow.same::before,#ed-body .mrow.same::after{background:none;border-top:1px dashed var(--line);height:0}
+.wrapc{pointer-events:all}
 </style>
 </head>
 <body>
@@ -762,7 +763,7 @@ function build(){
   const dots = P.filter(p => p.dot).map(p => `<circle class="t${p.t}" data-id="${p.id}" cx="${p.x}" cy="${p.y}" r="6"/>`).join("");
   const labels = P.filter(p => p.id !== "ATA").map(p => `<text data-id="${p.id}" x="${p.x}" y="${p.y}">${esc(p.n)}</text>`).join("");
   svg.innerHTML = `<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--land)"/><rect width="3" height="8" fill="var(--vis)"/></pattern></defs>
-  <g id="vp"><path id="sphere" d="${M.sphere}"/><path id="grat" d="${M.grat}"/><g id="land">${land}</g><g id="routes"></g><g id="dots">${dots}</g><g id="hits"></g><g id="labels">${labels}</g><g id="stops"></g><g id="homept"></g></g>`;
+  <g id="vp">${[-1, 1].map(sg => `<g class="wrapc" data-off="${sg * M.w}" transform="translate(${sg * M.w} 0)"><use href="#sphere"/><use href="#land"/><use href="#routes"/></g>`).join("")}<path id="sphere" d="${M.sphere}"/><path id="grat" d="${M.grat}"/><g id="land">${land}</g><g id="routes"></g><g id="dots">${dots}</g><g id="hits"></g><g id="labels">${labels}</g><g id="stops"></g><g id="homept"></g></g>`;
   $("#routes").innerHTML = routesSvg(); $("#hits").innerHTML = hitsSvg(); drawHome();
 }
 function drawHome(){
@@ -849,7 +850,10 @@ function clamp(){
   /* on peut toujours déplacer la carte, même quand elle est plus petite que l'écran (ex. voyage autour du monde
      avec la fiche ouverte en bas) : un bord de la carte reste au moins au quart de l'écran */
   const lim = (t, m, c, o) => { const lo = (m > c ? c * .75 - m : c * .25 - m) - o, hi = (m > c ? c * .25 : c * .75) - o; return Math.min(hi, Math.max(lo, t)); };
-  tx = lim(tx, mw, cw, ox); ty = lim(ty, mh, ch, oy);
+  ty = lim(ty, mh, ch, oy);
+  /* la carte se répète à gauche et à droite : on recentre sur la copie principale sans que rien ne bouge à l'écran */
+  const W = M.w * k; let cx = (cw / 2 - tx) / k;
+  while(cx < 0){ tx -= W; cx += M.w; } while(cx > M.w){ tx += W; cx -= M.w; }
 }
 let raf = 0, detailT = 0;
 function apply(){
@@ -933,8 +937,14 @@ const up = e => {
   if(!pts.has(e.pointerId)) return;
   pts.delete(e.pointerId); last = null;
   if(pts.size === 0 && !moved && down && Date.now() - down.t < 600 && e.type === "pointerup"){
-    if(placing !== null){ const r = svg.getBoundingClientRect(); endPlacing(unproj((e.clientX - r.left - tx) / k, (e.clientY - r.top - ty) / k)); return; }
-    const t = document.elementFromPoint(e.clientX, e.clientY), tr = t && t.closest("[data-trip]"), el = t && t.closest("[data-id]");
+    if(placing !== null){ const r = svg.getBoundingClientRect(), c = unproj((e.clientX - r.left - tx) / k, (e.clientY - r.top - ty) / k); c[0] = ((c[0] + 540) % 360) - 180; endPlacing(c); return; }
+    let t = document.elementFromPoint(e.clientX, e.clientY);
+    /* toucher sur une copie de la carte : on regarde ce qu'il y a au même endroit sur la carte principale */
+    const wc = t && t.closest && t.closest(".wrapc");
+    if(wc){ const vp = $("#vp"), old = vp.getAttribute("transform");
+      vp.setAttribute("transform", `translate(${(tx + +wc.dataset.off * k).toFixed(2)} ${ty.toFixed(2)}) scale(${k.toFixed(5)})`);
+      t = document.elementFromPoint(e.clientX, e.clientY); vp.setAttribute("transform", old); }
+    const tr = t && t.closest("[data-trip]"), el = t && t.closest("[data-id]");
     if(tr){ openTrip(tr.dataset.trip, false); return; }
     if(selTrip){ closeTrip(); return; }
     if(el) select(el.dataset.id); else closeSheet();
@@ -1269,7 +1279,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "43 (20 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "44 (20 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
