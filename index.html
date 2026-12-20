@@ -844,8 +844,10 @@ function size(){ const r = svg.getBoundingClientRect(); cw = r.width; ch = r.hei
 function clamp(){
   k = Math.max(kmin * .9, Math.min(kmin * 40, k));
   const mw = (B[2] - B[0]) * k, mh = (B[3] - B[1]) * k, ox = B[0] * k, oy = B[1] * k;
-  tx = mw <= cw ? (cw - mw) / 2 - ox : Math.min(cw * .25 - ox, Math.max(cw * .75 - mw - ox, tx));
-  ty = mh <= ch ? (ch - mh) / 2 - oy : Math.min(ch * .25 - oy, Math.max(ch * .75 - mh - oy, ty));
+  /* on peut toujours déplacer la carte, même quand elle est plus petite que l'écran (ex. voyage autour du monde
+     avec la fiche ouverte en bas) : un bord de la carte reste au moins au quart de l'écran */
+  const lim = (t, m, c, o) => { const lo = (m > c ? c * .75 - m : c * .25 - m) - o, hi = (m > c ? c * .25 : c * .75) - o; return Math.min(hi, Math.max(lo, t)); };
+  tx = lim(tx, mw, cw, ox); ty = lim(ty, mh, ch, oy);
 }
 let raf = 0, detailT = 0;
 function apply(){
@@ -1265,7 +1267,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "40 (20 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "41 (20 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
