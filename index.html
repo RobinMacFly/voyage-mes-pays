@@ -952,7 +952,9 @@ document.addEventListener("click", e => {
   const rm = e.target.closest("[data-rmp]"); if(rm){ const id = b.dataset.pf; PF[id] = (PF[id] || []).filter(n => n !== rm.dataset.rmp); const nb = document.createElement("div"); nb.innerHTML = peopleField(id); b.replaceWith(nb.firstChild); }
 });
 let sejForm = false;
-function renderSej(id){
+let sejShown = null;
+function renderSej(id){ const same = id === sejShown, s = same ? snapF($("#sh-sej")) : null; sejShown = id; renderSej0(id); if(same) restF($("#sh-sej"), s); }
+function renderSej0(id){
   const s = st(id), L = sejOf(id), tn = v => { const t = TRIPS.find(x => x.id === v); return t ? t.nom : ""; };
   if(id === HOME){ $("#sh-sej").innerHTML = `<p class="home">Chez toi : pas de séjours à noter.</p>`; return; }
   const list = L.length ? `<ul class="sej">${L.map(x => `<li><b>${esc(x.an || "?")}</b><span>${x.avec && x.avec.length ? "avec " + esc(x.avec.join(", ")) : "seul"}${x.voyage && tn(x.voyage) ? " · " + esc(tn(x.voyage)) : ""}</span>${x.own ? `<button class="del" data-del-sej="${x.id}" aria-label="Supprimer ce séjour">×</button>` : ""}</li>`).join("")}</ul>` : "";
@@ -975,7 +977,7 @@ $("#sh-sej").addEventListener("submit", e => {
   if(st(sel) !== "v") setStatus(sel, "v");
   sejForm = false; save(); renderSej(sel); renderStats(); if(!$("#v-list").hidden) renderList();
 });
-function closeSheet(){ $("#sheet").hidden = true; if(sel){ sel = null; paint(); detail(); } }
+function closeSheet(){ $("#sheet").hidden = true; sejShown = null; sejForm = false; if(sel){ sel = null; paint(); detail(); } }
 $("#sh-x").onclick = closeSheet;
 $("#sh-seg").onclick = e => { const b = e.target.closest("button"); if(b && sel) setStatus(sel, b.dataset.s); };
 
@@ -1037,13 +1039,33 @@ function openEditor(id){
   ED = t ? {id: t.id, nom: t.nom, an: tYear(t), couleur: t.couleur ? (OLDCOL[t.couleur] || t.couleur) : null, etapes: t.etapes.map(e => Object.assign({}, e)), orig: t, confirm: false, open: null, view: null}
          : {id: null, nom: "", an: "", couleur: null, etapes: [{p: HOME, home: true}], confirm: false, open: null, view: null};
   PF.trip = t ? [...(t.avec || [])] : [];
-  renderEditor(); openPanel("editor"); drawMini();
+  renderEditor0(); openPanel("editor"); drawMini();
 }
 function grab(){
   if(!ED || !$("#ed-nom")) return; ED.nom = $("#ed-nom").value; ED.an = $("#ed-an").value;
   if(ED.open !== null && ED.etapes[ED.open]){ const L = PF["st" + ED.open]; if(L && L.length) ED.etapes[ED.open].avec = [...L]; }
 }
-function renderEditor(){
+/* ---------- saisies protégées : un redessin ne doit jamais effacer ce qui est en train d'être tapé ---------- */
+const FKEY = el => el.id ? "#" + el.id : (el.classList.contains("pfi") && el.closest(".pf") ? "pf:" + el.closest(".pf").dataset.pf : "");
+function snapF(root){
+  const s = {v: {}, f: ""}; if(!root) return s;
+  root.querySelectorAll("input:not([type=checkbox]):not([type=file]):not([readonly]),textarea:not([readonly])").forEach(el => { const k = FKEY(el); if(k && el.value) s.v[k] = el.value; });
+  const a = document.activeElement; if(a && root.contains(a)) s.f = FKEY(a);
+  return s;
+}
+function restF(root, s){
+  if(!root) return;
+  root.querySelectorAll("input:not([type=checkbox]):not([type=file]):not([readonly]),textarea:not([readonly])").forEach(el => { const k = FKEY(el); if(k && s.v[k] !== undefined && !el.value){ el.value = s.v[k]; if(k === "#ed-q" || k.startsWith("pf:")) el.dispatchEvent(new Event("input", {bubbles: true})); } });
+  if(s.f){ const el = [...root.querySelectorAll("input,textarea")].find(x => FKEY(x) === s.f); if(el && document.activeElement !== el) el.focus({preventScroll: true}); }
+}
+/* texte non enregistré quelque part ? (sert à ne pas recharger l'appli pour une nouvelle version) */
+function dirty(){
+  if(!$("#editor").hidden || ($("#sform") && !$("#sheet").hidden)) return true;
+  const a = document.activeElement; if(a && a.matches && a.matches("input:not([type=checkbox]),textarea") && !a.readOnly) return true;
+  return [...document.querySelectorAll("#bk-in,.pfi,#q")].some(el => el.value && el.value.trim());
+}
+function renderEditor(){ const s = snapF($("#editor")); renderEditor0(); restF($("#editor"), s); }
+function renderEditor0(){
   const E = ED.etapes, tav = (PF.trip || []).join(", ") || "seul";
   $("#ed-t").textContent = ED.id ? "Modifier le voyage" : "Nouveau voyage";
   const step = (e, i) => {
@@ -1094,11 +1116,11 @@ function drawMini(){
   const pt = (m, e) => { const r = m.getBoundingClientRect(), vb = m.viewBox.baseVal; return [vb.x + (e.clientX - r.left) / r.width * vb.width, vb.y + (e.clientY - r.top) / r.height * vb.height]; };
   $("#ed-body").addEventListener("pointerdown", e => {
     const m = e.target.closest("#mini"); if(!m) return; e.preventDefault(); m.setPointerCapture(e.pointerId);
-    const g = e.target.closest(".mpt"); drag = g ? {i: +g.dataset.si} : {pan: pt(m, e), view: Object.assign({}, ED.view)};
+    const g = e.target.closest(".mpt"); drag = g ? {i: +g.dataset.si, x0: e.clientX, y0: e.clientY} : {pan: pt(m, e), view: Object.assign({}, ED.view)};
   });
   $("#ed-body").addEventListener("pointermove", e => {
     const m = e.target.closest("#mini") || $("#mini"); if(!drag || !m) return;
-    if(drag.i !== undefined){ const q = pt(m, e); ED.etapes[drag.i].c = unproj(q[0], q[1]); delete ED.etapes[drag.i].v; drag.moved = true; drawMini(); }
+    if(drag.i !== undefined){ if(!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return; const q = pt(m, e); ED.etapes[drag.i].c = unproj(q[0], q[1]); delete ED.etapes[drag.i].v; drag.moved = true; drawMini(); }
     else { const q = pt(m, e); ED.view.cx -= q[0] - drag.pan[0]; ED.view.cy -= q[1] - drag.pan[1]; drawMini(); }
   });
   const end = () => { if(drag && drag.moved){ grab(); const v = ED.view; renderEditor(); ED.view = v; drawMini(); } drag = null; };
@@ -1122,7 +1144,7 @@ $("#ed-body").addEventListener("click", e => {
   if(b.dataset.noret){ E.pop(); renderEditor(); return; }
   if(b.dataset.add){ const np = {p: b.dataset.add, m: E.length ? "terre" : undefined}, ret = E.length > 1 && E[E.length - 1].home ? E.pop() : null, prev = E[E.length - 1];
     if(prev && prev.p === np.p && BY[np.p]){ const q = proj(C(prev)), bb = BY[np.p].b; np.c = unproj(q[0] + (bb[2] - bb[0]) * .2, q[1] + (bb[3] - bb[1]) * .2); }
-    E.push(np); if(ret) E.push(ret); renderEditor(); const q = $("#ed-q"); q.focus({preventScroll: true}); const pb = $("#editor .pb"); pb.scrollTop = Math.max(0, q.offsetTop - pb.clientHeight / 2); return; }
+    E.push(np); if(ret) E.push(ret); renderEditor(); const q = $("#ed-q"); q.value = ""; $("#ed-res").innerHTML = ""; q.focus({preventScroll: true}); const pb = $("#editor .pb"); pb.scrollTop = Math.max(0, q.offsetTop - pb.clientHeight / 2); return; }
   if(b.dataset.mode){ E[+b.dataset.i].m = b.dataset.mode; const v = ED.view; renderEditor(); return; }
   if(b.dataset.mz !== undefined){ const f = +b.dataset.mz; if(!f) ED.view = null; else { ED.view.w /= f; ED.view.h /= f; } drawMini(); return; }
   if(b.dataset.col !== undefined){ ED.couleur = b.dataset.col || null; const v = ED.view; renderEditor(); ED.view = v; drawMini(); return; }
@@ -1162,7 +1184,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "33 (19 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "34 (20 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1349,12 +1371,9 @@ function migrate(){
       else if(/europe|4l|tour du monde/i.test(t.nom || "")){ E.unshift({p: HOME, home: true}); if(!E[1].m) E[1].m = "terre"; }
       t.edited = true; });
     ST.homeMig = 1; }
-  if((ST.homeMig || 0) < 2){ /* v2 : retour à Paris = chez moi ; prénom écrit « Eléonore » */
+  if((ST.homeMig || 0) < 2){ /* v2 : retour à Paris = chez moi */
     ST.trips.forEach(t => { const E = t.etapes, L = E[E.length - 1];
       if(E.length > 1 && L.p === HOME && !L.home && (!L.c || /paris/i.test(L.v || ""))) E[E.length - 1] = Object.assign({m: L.m, prevu: L.prevu}, {p: HOME, home: true}); });
-    const fix = A => Array.isArray(A) ? A.map(n => n === "Éléonore" ? "Eléonore" : n) : A;
-    ST.trips.forEach(t => { t.avec = fix(t.avec); t.etapes.forEach(e => { if(e.avec) e.avec = fix(e.avec); }); });
-    Object.values(ST.sej || {}).forEach(L => L.forEach(x => { x.avec = fix(x.avec); }));
     ST.homeMig = 2; }
   /* à chaque démarrage et après chaque restauration : un pays avec au moins un séjour (noté à la main
      ou étape faite d'un voyage) compte comme visité, et chez moi aussi */
@@ -1519,7 +1538,14 @@ async function start(){
 document.querySelector("main").addEventListener("scroll", e => { e.currentTarget.scrollTop = 0; });
 new ResizeObserver(() => { if(M && !$("#v-map").hidden){ size(); apply(); } }).observe(svg);
 start().catch(err => { $("#v-map").innerHTML = `<p class="empty" style="padding:24px">La carte n'a pas pu se charger. Vérifie ta connexion puis rouvre la page.</p>`; console.error(err); });
-if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+let updateReady = false;
+if("serviceWorker" in navigator && location.protocol === "https:"){
+  navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(r => r.update()).catch(() => {});
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if(had) updateReady = true; });
+}
+window.addEventListener("carte-maj-prete", () => { updateReady = true; }); /* même effet que l'arrivée d'une nouvelle version (sert aux tests) */
+document.addEventListener("visibilitychange", () => { if(updateReady && !dirty()) location.reload(); });
 }
 </script>
 </body>
