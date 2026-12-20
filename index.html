@@ -589,6 +589,8 @@ html.dim,html.dim body{background:color-mix(in srgb,var(--paper) 55%,#000)}
 #ed-body .mrow>span{width:auto;font-size:12px}
 #ed-body .mseg{flex:none;gap:4px}
 #ed-body .mseg button{flex:none;min-height:28px;height:28px;padding:0 11px;font-size:12.5px}
+#ed-body .mrow.same{font-style:normal}
+#ed-body .mrow.same::before,#ed-body .mrow.same::after{background:none;border-top:1px dashed var(--line);height:0}
 </style>
 </head>
 <body>
@@ -1153,7 +1155,7 @@ function renderEditor0(){
   <h3>Étapes dans l'ordre<span>${E.length}</span></h3>
   <div class="homes">${sw("ed-dep", E.length && E[0].home, `Départ de chez moi (${esc(HOMEPT().v)})`, "")}${sw("ed-ret", E.length > 1 && E[E.length - 1].home, `Retour chez moi (${esc(HOMEPT().v)})`, "")}</div>
   <div class="mini" id="mini-wrap">${E.length ? `<svg id="mini" aria-label="Aperçu du tracé : fais glisser un point pour le déplacer"></svg><div class="mtools"><button class="ib" data-mz="1.6" aria-label="Zoomer">+</button><button class="ib" data-mz="0.625" aria-label="Dézoomer">−</button><button class="ib" data-mz="0" aria-label="Recadrer">⤢</button></div><p class="mhint">Fais glisser un point pour suivre ton vrai chemin.</p>` : `<p class="mhint">La carte du voyage apparaîtra ici dès le premier pays.</p>`}</div>
-  ${E.length ? `<ol class="steps">${E.map((e, i) => `${i ? (e.p !== E[i - 1].p ? `<li class="mrow"><span>Frontière</span><div class="mseg">${MBTN.map(([m, l]) => `<button data-mode="${m}" data-i="${i}" aria-pressed="${mk(e.m) === m}">${l}</button>`).join("")}</div></li>` : `<li class="mrow same"><span>même pays · point de passage</span></li>`) : ""}${step(e, i)}`).join("")}</ol>` : `<p class="empty" style="padding:8px 0">Ajoute les pays dans l'ordre où tu les as traversés. Un pays peut revenir plusieurs fois (par exemple Kazakhstan → Ouzbékistan → Kazakhstan).</p>`}
+  ${E.length ? `<ol class="steps">${E.map((e, i) => `${i ? (e.p !== E[i - 1].p ? `<li class="mrow"><span>Frontière</span><div class="mseg">${MBTN.map(([m, l]) => `<button data-mode="${m}" data-i="${i}" aria-pressed="${mk(e.m) === m}">${l}</button>`).join("")}</div></li>` : `<li class="mrow same"><span>Trajet</span><div class="mseg">${MBTN.map(([m, l]) => `<button data-mode="${m}" data-i="${i}" aria-pressed="${mk(e.m) === m}">${l}</button>`).join("")}</div></li>`) : ""}${step(e, i)}`).join("")}</ol>` : `<p class="empty" style="padding:8px 0">Ajoute les pays dans l'ordre où tu les as traversés. Un pays peut revenir plusieurs fois (par exemple Kazakhstan → Ouzbékistan → Kazakhstan).</p>`}
   <div class="picker"><input class="search" id="ed-q" type="search" placeholder="Ajouter un pays…" autocomplete="off"><div id="ed-res"></div></div>
   <div class="msg" id="ed-msg" role="status"></div>
   <div class="frow"><button class="btn" id="ed-save">Enregistrer</button><button class="btn alt" id="ed-cancel">Annuler</button></div>
@@ -1267,7 +1269,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "41 (20 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "42 (20 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
