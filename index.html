@@ -1279,7 +1279,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "44 (20 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "45 (21 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1454,6 +1454,8 @@ function backupData(){
   return {app: "mes-pays-du-monde", version: 1, date: new Date().toISOString(), v: ids("v"), p: ids("p"), sej: ST.sej, trips: ST.trips, del: ST.del, opt: ST.opt, homeMig: ST.homeMig || 0};
 }
 function code(){ return "CARTE2:" + btoa(unescape(encodeURIComponent(JSON.stringify(backupData())))); }
+/* texte copié : une ligne de titre avec la date du téléphone, une ligne vide, puis le code */
+const codeText = () => "Sauvegarde Appli Mes pays - " + new Date().toLocaleDateString("fr-FR") + "\n\n" + code();
 /* mises à niveau des données : rejouées au démarrage ET après chaque restauration,
    pour qu'une ancienne sauvegarde fonctionne avec la dernière version de l'appli */
 function migrate(){
@@ -1530,7 +1532,7 @@ function renderBackup(){
   $("#set-body").innerHTML = `
   <p class="bkintro">Tes données sont enregistrées sur cet appareil, pour cette adresse. Pour les transférer vers une autre version de l\'appli ou un autre téléphone, copie ton code de sauvegarde, puis colle-le dans « Importer » de l\'autre côté.</p>
   <div class="bks"><span class="eyebrow">Exporter (${nv} pays visités, ${nt} voyage${nt > 1 ? "s" : ""})</span>
-    <textarea id="bk-out" readonly rows="4">${esc(code())}</textarea>
+    <textarea id="bk-out" readonly rows="4">${esc(codeText())}</textarea>
     <button class="bkb pri" id="bk-copy">Copier le code</button>
     <p class="bkmsg" id="bk-msg" role="status"></p></div>
   <div class="bks"><span class="eyebrow">Importer</span>
@@ -1594,7 +1596,8 @@ $("#set-body").addEventListener("click", e => {
   if(e.target.id === "bk-yes" && pending){ applyData(pending); pending = null; markSaved(); $("#bk-confirm").innerHTML = ""; $("#bk-msg").textContent = "Données importées."; return; }
   if(e.target.id === "bk-no"){ pending = null; $("#bk-confirm").innerHTML = ""; return; }
   if(e.target.id === "bk-imp"){
-    const v = $("#bk-in").value.trim(); let data = null;
+    /* le code peut être précédé d'un titre (« Sauvegarde Appli Mes pays - jj/mm/aaaa ») ou coupé en plusieurs lignes par l'appli Notes */
+    const raw = $("#bk-in").value, at = raw.search(/CARTE[12]:/), v = at < 0 ? raw.trim() : raw.slice(at).replace(/\s+/g, ""); let data = null;
     const m1 = v.match(/^CARTE1:V=([A-Z0-9,]*);P=([A-Z0-9,]*)$/);
     try{ if(v.startsWith("CARTE2:")) data = JSON.parse(decodeURIComponent(escape(atob(v.slice(7))))); }catch(err){}
     if(m1) data = {v: m1[1], p: m1[2]};
