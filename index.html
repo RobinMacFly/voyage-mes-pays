@@ -1216,7 +1216,7 @@ $("#ed-body").addEventListener("change", e => {
 $("#ed-body").addEventListener("input", e => {
   if(e.target.id !== "ed-q") return;
   const q = norm(e.target.value.trim());
-  $("#ed-res").innerHTML = q ? M.pays.filter(p => norm(p.n).includes(q)).sort((a, b) => (norm(a.n).startsWith(q) ? 0 : 1) - (norm(b.n).startsWith(q) ? 0 : 1) || a.n.localeCompare(b.n, "fr")).slice(0, 8)
+  $("#ed-res").innerHTML = q ? M.pays.filter(p => !p.nb && norm(p.n).includes(q)).sort((a, b) => (norm(a.n).startsWith(q) ? 0 : 1) - (norm(b.n).startsWith(q) ? 0 : 1) || a.n.localeCompare(b.n, "fr")).slice(0, 8)
     .map(p => `<button data-add="${p.id}">${flag(p.iso)} ${esc(p.n)}</button>`).join("") : "";
 });
 $("#ed-body").addEventListener("click", e => {
@@ -1279,7 +1279,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "45 (21 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "46 (26 déc.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1353,8 +1353,12 @@ function contMap(on){
   const xu = (60 + 180) / 360 * M.w, P = M.pays.filter(p => p.id !== "ATA");
   const part = (p, c, clip) => `<path data-c="${c}" d="${p.d}"${clip ? ` clip-path="url(#${clip})"` : ""} fill="${on.includes(c) ? CCOL[c] : "var(--cnone)"}" stroke="${on.includes(c) ? CCOL[c] : "var(--cnone2)"}" stroke-width="1.2"/>`;
   const all = []; P.forEach(p => { if(p.id === "RUS"){ all.push(["eu", part(p, "eu", "ru-w")]); all.push(["as", part(p, "as", "ru-e")]); } else all.push([p.c, part(p, p.c)]); });
-  const x0 = Math.max(B[0], (-169.2 + 180) / 360 * M.w); /* bord gauche : détroit de Béring, côté Alaska */
-  return `<svg class="cmap" viewBox="${x0} ${B[1] + 60} ${B[2] - x0} ${B[3] - B[1] - 60}" aria-label="Continents visités"><defs><filter id="wc" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="3" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -1.1 .75" result="w"/><feComposite in="w" in2="SourceGraphic" operator="in" result="m"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="m"/></feMerge></filter>
+  /* la pointe est de la Russie dépasse la ligne des 180° : elle est rangée tout à gauche du fond de carte, on la redessine à droite */
+  const x0 = Math.max(B[0], (-169.2 + 180) / 360 * M.w), RU = P.find(p => p.id === "RUS");
+  const bout = RU ? (RU.d.match(/M[^M]*/g) || []).filter(d => +d.slice(1).match(/^[\d.]+/)[0] < x0 + 20).join("") : "";
+  if(bout) all.push(["as", part({d: bout}, "as").replace("<path ", `<path transform="translate(${M.w} 0)" `)]);
+  /* bord gauche : détroit de Béring, côté Alaska */
+  return `<svg class="cmap" viewBox="${x0} ${B[1] + 60} ${M.w + 6} ${B[3] - B[1] - 60}" aria-label="Continents visités"><defs><filter id="wc" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="3" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -1.1 .75" result="w"/><feComposite in="w" in2="SourceGraphic" operator="in" result="m"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="m"/></feMerge></filter>
     <clipPath id="ru-w"><rect x="${M.w / 2}" y="0" width="${xu - M.w / 2}" height="${M.h}"/></clipPath><clipPath id="ru-e"><rect x="${xu}" y="0" width="${M.w - xu}" height="${M.h}"/><rect x="0" y="0" width="${M.w / 2}" height="${M.h}"/></clipPath></defs>
     <g>${all.filter(x => !on.includes(x[0])).map(x => x[1]).join("")}</g><g filter="url(#wc)">${all.filter(x => on.includes(x[0])).map(x => x[1]).join("")}</g></svg>`;
 }
