@@ -592,6 +592,11 @@ html.dim,html.dim body{background:color-mix(in srgb,var(--paper) 55%,#000)}
 #ed-body .mrow.same{font-style:normal}
 #ed-body .mrow.same::before,#ed-body .mrow.same::after{background:none;border-top:1px dashed var(--line);height:0}
 .wrapc{pointer-events:all}
+/* fiche à partager */
+.fi-img{display:block;width:100%;border-radius:14px;margin-bottom:12px;height:auto}
+.fi-row{display:flex;gap:8px;margin-top:8px}
+#settings .fi-row .bkb{flex:1;padding:0 8px;font-size:15px}
+#settings .fi-row .bkb.on{background:var(--ink);color:var(--surface)}
 </style>
 </head>
 <body>
@@ -1279,7 +1284,7 @@ function endPlacing(c){
 $("#placebar").addEventListener("click", e => { if(e.target.closest("button")) endPlacing(null); });
 
 /* ---------- onglets ---------- */
-const APPV = "47 (26 déc.)"; /* même numéro que VERSION dans sw.js */
+const APPV = "48 (2 janv.)"; /* même numéro que VERSION dans sw.js */
 const TITLES = {map: "Carte", list: "Pays", trips: "Voyages", stats: "Bilan"};
 function show(v){
   $("#h-title").textContent = TITLES[v] || "Carte"; document.body.dataset.v = v;
@@ -1452,6 +1457,58 @@ $("#det-body").addEventListener("click", e => {
 });
 
 /* ---------- réglages ---------- */
+/* ---------- fiche à partager (image, même famille que la fiche du voyage de l'appli Stats) ---------- */
+const FFI = '-apple-system,system-ui,"Helvetica Neue",Inter,sans-serif';
+const FITH = {
+  sombre: {bg: "#1c343e", ink: "#fff", a: x => `rgba(255,255,255,${x})`, terre: "#29475a", c: {eu: "#8bc34a", as: "#4a9cd9", af: "#e9a63a", na: "#e0603f", sa: "#a67add", oc: "#2fbfa8"}},
+  clair: {bg: "#fbfaf7", ink: "#1c343e", a: x => `rgba(28,52,62,${Math.min(1, x * 1.1)})`, terre: "#e1e1d8", c: CCOL}};
+let fiBlob = null, fiUrl = "", fiRun = 0;
+/* emoji centré d'après ses pixels : l'iPhone mesure mal la largeur des drapeaux */
+const fiEmo = {};
+function drawEmo(g, t, cx, cy, z){ const k = t + z; let e = fiEmo[k];
+  if(e === undefined){ const c = document.createElement("canvas"), S = z * 3; c.width = c.height = S; const q = c.getContext("2d", {willReadFrequently: true}); q.font = `${z}px ${FFI}`; q.fillText(t, z * .5, z * 2);
+    const d = q.getImageData(0, 0, S, S).data; let x0 = S, x1 = -1, y0 = S, y1 = -1; for(let y = 0; y < S; y++) for(let x = 0; x < S; x++) if(d[(y * S + x) * 4 + 3] > 40){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+    e = fiEmo[k] = x1 < 0 ? null : {c, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1}; }
+  if(e) g.drawImage(e.c, e.x0, e.y0, e.w, e.h, cx - e.w / 2, cy - e.h / 2, e.w, e.h); }
+function drawFiche(){
+  const Z = FITH[ST.opt.fiche === "clair" ? "clair" : "sombre"], W = 1080, P = 60, C = M.pays.filter(p => p.t), V = C.filter(p => st(p.id) === "v");
+  const conts = CORDER.filter(c => c !== "an").map(c => ({c, all: C.filter(p => p.c === c).length, L: V.filter(p => p.c === c).sort((a, b) => a.n.localeCompare(b.n, "fr"))})).sort((a, b) => b.L.length - a.L.length);
+  const F = conts.flatMap(x => x.L), nc = conts.filter(x => x.L.length).length, land = TRIPS.map(tripInfo).reduce((a, x) => a + x.land, 0);
+  const cv = document.createElement("canvas"), rows = Math.ceil(F.length / 12), g = cv.getContext("2d"); cv.width = W; cv.height = F.length ? 1686 + rows * 72 : 1506;
+  const t = (s, x, y, z, w = 400, c = Z.ink, al = "left") => { g.font = `${w} ${z}px ${FFI}`; g.fillStyle = c; g.textAlign = al; g.fillText(s, x, y); };
+  const bar = (x, y, w, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, 24, 12); g.fill(); }, rule = y => { g.fillStyle = Z.a(.14); g.fillRect(P, y, W - 2 * P, 2); };
+  g.fillStyle = Z.bg; g.fillRect(0, 0, W, cv.height);
+  t(`${V.length} pays visité${V.length > 1 ? "s" : ""}`, P, 120, 80, 800);
+  const d = new Date().toLocaleDateString("fr-FR", {month: "long", year: "numeric"}); t(d[0].toUpperCase() + d.slice(1), P, 176, 36, 400, Z.a(.75));
+  /* carte : de l'Alaska à la pointe est de la Russie, pays visités à la couleur de leur continent */
+  const k = W / M.w, x0 = (-169.2 + 180) / 360 * M.w, y0 = proj([0, 77])[1];
+  g.save(); g.beginPath(); g.rect(0, 216, W, 590); g.clip();
+  for(const o of [0, M.w]){ g.save(); g.translate((o - x0) * k, 216 - y0 * k); g.scale(k, k); g.lineWidth = .9 / k; g.strokeStyle = Z.bg;
+    M.pays.forEach(p => { if(p.id === "ATA") return; const q = p.p2 || (p.p2 = new Path2D(p.d)); g.fillStyle = st(p.id) === "v" ? Z.c[p.c] || Z.ink : Z.terre; g.fill(q); g.stroke(q); }); g.restore(); }
+  g.restore();
+  let y = 906;
+  [[`${Math.round(V.length / C.length * 100)} %`, "du monde", `${V.length} sur ${C.length}`], [nc, `continent${nc > 1 ? "s" : ""}`, "sur 6"], [land, `frontière${land > 1 ? "s" : ""}`, "par la terre"], [TRIPS.length, TRIPS.length > 1 ? "grands" : "grand", TRIPS.length > 1 ? "voyages" : "voyage"]]
+    .forEach(([n, a, b], i) => { const x = P + i * 240; t(String(n), x, y, 70, 800); t(a, x, y + 42, 28, 400, Z.a(.8)); t(b, x, y + 76, 28, 400, Z.a(.8)); });
+  y += 118; rule(y); y += 70; t("Continents", P, y, 36, 800); y += 62;
+  conts.forEach(x => { const n = x.L.length; g.globalAlpha = n ? 1 : .45; t(CONT[x.c], P, y, 32, 700); bar(P + 300, y - 22, 500, Z.a(.16)); if(n) bar(P + 300, y - 22, Math.max(24, 500 * n / x.all), Z.c[x.c]); t(`${n} / ${x.all}`, W - P, y, 31, 700, Z.ink, "right"); g.globalAlpha = 1; y += 58; });
+  if(F.length){ y += 8; rule(y); y += 70; t("Drapeaux collectés", P, y, 36, 800); y += 64; F.forEach((p, i) => drawEmo(g, flag(p.iso), P + (i % 12 + .5) * 80, y + Math.floor(i / 12) * 72, 54)); }
+  return cv;
+}
+async function renderFiche(){
+  const run = ++fiRun, top = $("#settings .mcard").scrollTop, again = setView === "fi"; setView = "fi"; $("#set-t").textContent = "Fiche de mes pays"; $("#settings .x").setAttribute("aria-label", "Revenir aux réglages");
+  const cl = ST.opt.fiche === "clair"; if(!again) $("#set-body").innerHTML = `<p>Création…</p>`;
+  try{ const b = await new Promise((ok, ko) => drawFiche().toBlob(x => x ? ok(x) : ko(), "image/png")); if(run !== fiRun || setView !== "fi") return; fiBlob = b; if(fiUrl) URL.revokeObjectURL(fiUrl); fiUrl = URL.createObjectURL(b); }
+  catch(err){ if(setView === "fi") $("#set-body").innerHTML = `<p>La fiche n'a pas pu être créée. Ferme et rouvre l'appli, puis réessaie.</p>`; return; }
+  $("#set-body").innerHTML = `<img class="fi-img" src="${fiUrl}" alt="Carte des pays visités, continents et drapeaux">
+  <button class="bkb pri" id="fi-share">Partager ou enregistrer</button>
+  <div class="fi-row" role="group" aria-label="Fond de la fiche"><button class="bkb${cl ? "" : " on"}" data-fond="sombre" aria-pressed="${!cl}">Fond sombre</button><button class="bkb${cl ? " on" : ""}" data-fond="clair" aria-pressed="${cl}">Fond clair</button></div>`;
+  $("#settings .mcard").scrollTop = again ? top : 0;
+}
+async function shareFiche(){
+  if(!fiBlob) return; const f = new File([fiBlob], "Mes pays.png", {type: "image/png"});
+  if(navigator.canShare && navigator.canShare({files: [f]})){ try{ await navigator.share({files: [f]}); }catch(err){} }
+  else { const a = document.createElement("a"); a.href = fiUrl; a.download = f.name; a.click(); }
+}
 /* ---------- sauvegarde ---------- */
 function backupData(){
   const ids = s => M.pays.filter(p => st(p.id) === s).map(p => p.id).join(",");
@@ -1526,6 +1583,7 @@ function renderSettings(){
   <details class="fold"><summary>Personnes<span>${people().length}</span></summary>
   ${people().length ? `<ul class="plist">${people().map(n => `<li><input class="pin" data-old="${esc(n)}" value="${esc(n)}" aria-label="Nom de ${esc(n)}" autocapitalize="words"><span>${countOf(n)} pays</span></li>`).join("")}</ul><p class="foot" style="margin-top:6px">Modifie un nom pour le corriger partout. Efface-le pour retirer la personne.</p>` : `<p class="empty">Personne pour l'instant : ajoute des compagnons dans un séjour ou un voyage.</p>`}</details>
   <div class="setlinks">
+    <button id="open-fi"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 15.5h7M8.5 18h4"/><circle cx="12" cy="9" r="3.2"/></svg><span>Créer la fiche<small>Une image à partager : carte, continents et drapeaux</small></span></button>
     <button id="open-bk"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span>Sauvegarde<small>Exporter ou importer tes données</small></span></button>
   </div>
   <p class="foot">Version de l'appli : ${APPV}</p>`;
@@ -1559,7 +1617,7 @@ $("#gear").onclick = () => { renderSettings(); openPanel("settings"); };
 document.body.appendChild($("#settings"));
 new MutationObserver(() => { const on = !$("#settings").hidden; document.documentElement.classList.toggle("dim", on);
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if(!m.dataset.c) m.dataset.c = m.content; m.content = on ? (m.media && m.media.includes("dark") ? "#0a0c11" : "#8a8988") : m.dataset.c; }); }).observe($("#settings"), {attributes: true, attributeFilter: ["hidden"]});
-$("#settings .x").addEventListener("click", e => { if(setView === "bk"){ e.stopImmediatePropagation(); renderSettings(); } }, true);
+$("#settings .x").addEventListener("click", e => { if(setView !== "main"){ e.stopImmediatePropagation(); renderSettings(); } }, true);
 $("#settings").addEventListener("click", e => { if(e.target.id === "settings") $("#settings").hidden = true; });
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("#" + b.dataset.close).hidden = true);
 let pending = null;
@@ -1587,6 +1645,9 @@ $("#set-body").addEventListener("change", e => {
 $("#set-body").addEventListener("click", e => {
   const pb = e.target.closest("[data-p]"); if(pb){ setPal(pb.dataset.p); renderSettings(); return; }
   if(e.target.closest("#open-bk")){ renderBackup(); return; }
+  if(e.target.closest("#open-fi")){ renderFiche(); return; }
+  const fo = e.target.closest("[data-fond]"); if(fo){ ST.opt.fiche = fo.dataset.fond; save(); renderFiche(); return; }
+  if(e.target.id === "fi-share"){ shareFiche(); return; }
   if(e.target.id === "bk-copy"){
     const ta = $("#bk-out");
     const ok = () => { markSaved(); $("#bk-msg").textContent = "Code copié. Colle-le dans « Importer » de l'autre version."; };
